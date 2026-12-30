@@ -1,0 +1,17 @@
+{
+  "name": "yichuang-tests",
+  "version": "0.11.20",
+  "private": true,
+  "scripts": {
+    "test:models": "node tests/models.cjs",
+    "test:bubble": "node tests/bubble.cjs",
+    "test:input": "node tests/input.cjs",
+    "test:web-ui": "node tests/web-ui.cjs",
+    "test:web-recovery": "node tests/web-recovery.cjs",
+    "test:web-performance": "node tests/web-performance.cjs",
+    "test:browser": "node tests/bubble.cjs && node tests/input.cjs && node tests/web-ui.cjs && node tests/web-recovery.cjs && node tests/web-performance.cjs"
+  },
+  "devDependencies": {
+    "playwright": "^1.50.0"
+  }
+}
