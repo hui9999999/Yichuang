@@ -195,6 +195,7 @@ public sealed partial class Engine {
         return profile;
     }
     internal Func<ModelProfile,string,bool> Consent;
+    internal Func<ModelProfile,string,CancellationToken,bool> ConsentCancel;
     internal Action<string> Notify;
     internal string UsageFile;
     readonly Dictionary<string,UsageDay> usage=new Dictionary<string,UsageDay>();

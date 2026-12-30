@@ -143,8 +143,12 @@ public static class Bridge {
                 if(refine&&style=="自定义"&&string.IsNullOrWhiteSpace(engine.CustomOf(model)))style=engine.StyleOf(model);
                 if(!model.Local){
                     await approval.WaitAsync(job.Token);
-                    try{if(engine.Consent==null||!engine.Consent(model,input?"网页输入翻译":refine?"网页精译":"网页翻译"))throw new IOException("未允许网页内容发送到云端。可在译窗的模型管理中重置网页授权。");}
-                    finally{approval.Release();}
+                    try{
+                        string feature=input?"网页输入翻译":refine?"网页精译":"网页翻译";
+                        bool allowed=engine.ConsentCancel!=null?engine.ConsentCancel(model,feature,job.Token):engine.Consent!=null&&engine.Consent(model,feature);
+                        job.Token.ThrowIfCancellationRequested();
+                        if(!allowed)throw new IOException("未允许网页内容发送到云端。可在译窗的模型管理中重置网页授权。");
+                    }finally{approval.Release();}
                 }
                 job.Token.ThrowIfCancellationRequested();
                 if(model!=(refine?engine.Preferred:independent?engine.WebModel(query.webProfile):engine.Active))throw new IOException("模型已更改，请重试。");

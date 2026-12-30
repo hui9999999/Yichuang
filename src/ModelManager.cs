@@ -26,22 +26,25 @@ public partial class Desktop {
         approvals.RemoveWhere(k=>k.EndsWith("|网页翻译")||k.EndsWith("|网页输入翻译")||k.EndsWith("|网页精译"));
         webDenials.Clear();
     }
-    bool AskCloud(string message,string feature){
-        if(feature==SelectionScene||feature==ShotScene||feature==InputScene||feature=="网页输入翻译"){
-            // Keep the selection alive while the modal dialog owns focus. Opening
-            // the main window here would displace the application being read.
+    bool AskCloud(string message,string feature,CancellationToken ct=default(CancellationToken)){
+        if(feature==SelectionScene||feature==ShotScene||feature==InputScene||feature=="网页输入翻译"||feature=="网页翻译"||feature=="网页精译"){
+            // Keep the selection or browser tab visible while the modal dialog owns focus.
             var dialog=new AppDialog(null,"云端确认",message,"允许发送",StyleWindow);
             dialog.Host.Topmost=true;
-            return dialog.Show()==DialogChoice.Primary;
+            dialog.Host.Loaded+=(s,e)=>dialog.Host.Activate();
+            using(ct.CanBeCanceled?ct.Register(()=>dialog.Host.Dispatcher.BeginInvoke(new Action(()=>{try{dialog.Host.Close();}catch(InvalidOperationException){}}))):default(CancellationTokenRegistration))
+                return dialog.Show()==DialogChoice.Primary;
         }
         if(!w.IsVisible||w.WindowState==WindowState.Minimized)Show();
         return ConfirmDialog("云端确认",message,"允许发送");
     }
-    bool AllowCloud(ModelProfile p,string feature){
+    bool AllowCloud(ModelProfile p,string feature){return AllowCloud(p,feature,CancellationToken.None);}
+    bool AllowCloud(ModelProfile p,string feature,CancellationToken ct){
         if(p==ModelProfile.Missing){Notice("场景模型不可用，请在模型管理中重新选择。");return false;}
         if(p.Local)return true;
-        if(!w.Dispatcher.CheckAccess())return w.Dispatcher.Invoke(()=>AllowCloud(p,feature));
-        if(quitting)return false;
+        if(ct.IsCancellationRequested)return false;
+        if(!w.Dispatcher.CheckAccess())return w.Dispatcher.Invoke(()=>AllowCloud(p,feature,ct));
+        if(quitting||ct.IsCancellationRequested)return false;
         string key=p.Identity+"|"+feature;
         if(approvals.Contains(key))return true;
         bool web=feature=="网页输入翻译"||feature=="网页翻译"||feature=="网页精译";
@@ -51,14 +54,14 @@ public partial class Desktop {
         if(web)message+="\n\n选择将用于本次运行的所有网页。可在模型管理中重置网页授权。";
         askingCloud=true;
         try{
-            if(!AskCloud(message,feature)){if(web)webDenials.Add(key);return false;}
+            if(!AskCloud(message,feature,ct)){if(web&&!ct.IsCancellationRequested)webDenials.Add(key);return false;}
             approvals.Add(key);return true;
         }finally{askingCloud=false;}
     }
     void SetupModels(bool testing){
         isolated=testing;
         engine.Notify=msg=>w.Dispatcher.BeginInvoke(new Action(()=>{if(!quitting)Notice(msg);}));
-        engine.Consent=AllowCloud;
+        engine.Consent=AllowCloud;engine.ConsentCancel=AllowCloud;
         if(!testing){
             engine.LoadUsage(Path.Combine(Bridge.Folder,"usage.json"));
             try{catalog=ModelSettings.LoadOrCreate(modelsPath,settings);}
