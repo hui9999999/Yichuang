@@ -8,12 +8,12 @@ https://github.com/microsoft/onnxruntime/tree/v1.23.2
 See ORT-LICENSE.txt, ORT-ThirdPartyNotices.txt and ORT-Privacy.md.
 The application disables ONNX Runtime telemetry before opening sessions.
 
-Model URLs and SHA256 (from RapidOCR default_models.yaml):
+Model URLs and SHA256 (from RapidOCR default_models.yaml, then in-place per-channel INT8 weight-quantized via tools/quantize-ocr.py --mode int8):
 https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/onnx/PP-OCRv5/rec/eslav_PP-OCRv5_rec_mobile.onnx
-08705d6721849b1347d26187f15a5e362c431963a2a62bfff4feac578c489aab  eslav_PP-OCRv5_rec_mobile.onnx
+2bd62eb688ede18505ce8c2bfbe1ec368e94fd2b28c661c5f1843a594329ccd2  eslav_PP-OCRv5_rec_mobile.onnx
 https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/onnx/PP-OCRv5/rec/korean_PP-OCRv5_rec_mobile.onnx
-cd6e2ea50f6943ca7271eb8c56a877a5a90720b7047fe9c41a2e541a25773c9b  korean_PP-OCRv5_rec_mobile.onnx
+150ff9758537d31d8921ee96cdfede9c6b7b63327a5651720c577e08508e347c  korean_PP-OCRv5_rec_mobile.onnx
 https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/onnx/PP-OCRv6/det/PP-OCRv6_det_small.onnx
-090f04abcd9d9a7498bc4ebf677e4cb9bdce1fe4197ddb7e529f1ef44e1ff94f  PP-OCRv6_det_small.onnx
+e393bbc00c7fee0659bba0b867fd5cb5dacc1429d10a7ccb988e3ebad9d5b62e  PP-OCRv6_det_small.onnx
 https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/onnx/PP-OCRv6/rec/PP-OCRv6_rec_small.onnx
-6f327246b50388f3c176ae304bd95767ea6dc0c9ae92153ef8cbe210b3c14884  PP-OCRv6_rec_small.onnx
+4bd77d4c1f8498efcec95289b4b6efe03912bae65f2333cffcf78f07c3a9729b  PP-OCRv6_rec_small.onnx
