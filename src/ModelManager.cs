@@ -18,7 +18,7 @@ public partial class Desktop {
     bool automaticName,settingName;
     CancellationTokenSource editorProbe;
     readonly HashSet<string> approvals=new HashSet<string>();
-    IEnumerable<ModelProfile> Models {get{return new[]{ModelProfile.Light,ModelProfile.Precise}.Where(x=>x==engine.Active||x.Id==catalog.Active||x.Embedded.Find(engine.Embedded.Folder)!=null).Concat(ExternalModels);}}
+    IEnumerable<ModelProfile> Models {get{return new[]{ModelProfile.Light,ModelProfile.Precise,ModelProfile.Fast}.Where(x=>x==engine.Active||x.Id==catalog.Active||x.Embedded.Find(engine.Embedded.Folder)!=null).Concat(ExternalModels);}}
     IEnumerable<ModelProfile> ExternalModels{get{return new[]{ModelProfile.Builtin}.Concat(catalog.Profiles);}}
     readonly HashSet<string> webDenials=new HashSet<string>();
     bool askingCloud;

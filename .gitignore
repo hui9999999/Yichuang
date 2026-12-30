@@ -11,6 +11,8 @@ obj/
 *.log
 *.bak
 *.tmp
+*.obj
+haidass/*.exe
 lib/**/*.onnx
 lib/**/*.dll
 lib/**/*.exe

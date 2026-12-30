@@ -81,6 +81,9 @@ internal sealed class EmbeddedRuntime : IDisposable {
                 if(!await Task.Run(()=>model.Verify(file,ct),ct).ConfigureAwait(false))throw new IOException("模型损坏，请前往「模型管理」重新下载或导入。");
                 verified[file]=stamp;
             }
+            if(model.IsHaidass){
+                await StartHaidass(model,file,client,ct).ConfigureAwait(false);return lease;
+            }
             bool gpu=Mode!="cpu"&&File.Exists(Path.Combine(Environment.SystemDirectory,"vulkan-1.dll"));
             if(gpu){
                 try{await Start(model,file,true,client,ct).ConfigureAwait(false);return lease;}
@@ -89,6 +92,37 @@ internal sealed class EmbeddedRuntime : IDisposable {
             }
             await Start(model,file,false,client,ct).ConfigureAwait(false);return lease;
         }catch{CloseChild();lease.Dispose();throw;}
+    }
+    async Task StartHaidass(EmbeddedFile model,string file,HttpClient client,CancellationToken ct){
+        ct.ThrowIfCancellationRequested();Status="正在加载极速 CPU 引擎";
+        string folder=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"runtime","haidass");
+        string exe=Path.Combine(folder,"Yichuang.Haidass.exe");if(!File.Exists(exe))throw new IOException("缺少内置极速翻译运行库，请使用完整程序包。");
+        var listener=new TcpListener(IPAddress.Loopback,0);int port;
+        try{listener.Start();port=((IPEndPoint)listener.LocalEndpoint).Port;}finally{listener.Stop();}
+        string endpoint="http://127.0.0.1:"+port+"/",token=Guid.NewGuid().ToString("N"),alias="yichuang-"+Guid.NewGuid().ToString("N");
+        var info=new ProcessStartInfo(exe,"--model \""+file+"\" --alias "+alias+" --host 127.0.0.1 --port "+port+" -t "+Math.Max(1,Math.Min(8,Environment.ProcessorCount/2))){
+            WorkingDirectory=folder,UseShellExecute=false,CreateNoWindow=true,RedirectStandardOutput=true,RedirectStandardError=true};
+        info.EnvironmentVariables["LLAMA_API_KEY"]=token;
+        lock(sync){
+            if(disposed)throw new OperationCanceledException();
+            child=new Process{StartInfo=info};
+            child.Start();Attach();child.BeginOutputReadLine();child.BeginErrorReadLine();
+        }
+        var elapsed=Stopwatch.StartNew();
+        while(elapsed.ElapsedMilliseconds<30000){
+            await Task.Delay(120,ct).ConfigureAwait(false);
+            lock(sync){if(disposed)throw new OperationCanceledException();if(child.HasExited)throw new IOException("无法启动内置极速翻译引擎，请检查可用内存和模型文件。");}
+            using(var req=new HttpRequestMessage(HttpMethod.Get,endpoint+"v1/models"))
+            using(var timeout=CancellationTokenSource.CreateLinkedTokenSource(ct)){
+                timeout.CancelAfter(1300);req.Headers.Authorization=new AuthenticationHeaderValue("Bearer",token);
+                try{using(var res=await client.SendAsync(req,timeout.Token).ConfigureAwait(false)){
+                    if(!res.IsSuccessStatusCode)continue;
+                    if(!(await res.Content.ReadAsStringAsync().ConfigureAwait(false)).Contains(alias))throw new IOException("内置极速引擎启动冲突，请重试。");
+                    lock(sync){if(disposed)throw new OperationCanceledException();address=endpoint;key=token;Loaded=model;Status="CPU 极速运行";}return;
+                }}catch(HttpRequestException){}catch(OperationCanceledException){ct.ThrowIfCancellationRequested();}
+            }
+        }
+        throw new IOException("内置极速模型加载超时，请检查内存后重试。");
     }
     async Task Start(EmbeddedFile model,string file,bool gpu,HttpClient client,CancellationToken ct){
         ct.ThrowIfCancellationRequested();Status=gpu?"正在尝试 GPU 加速":"正在加载 CPU 引擎";

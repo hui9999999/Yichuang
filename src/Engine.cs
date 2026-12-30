@@ -33,7 +33,7 @@ public sealed partial class Engine : IDisposable {
         }
     }
     internal readonly EmbeddedRuntime Embedded=new EmbeddedRuntime();
-    internal ModelProfile PolishModel{get{return Active.Embedded!=null?Active:Active!=ModelProfile.Builtin&&EmbeddedFile.Q4.Find(Embedded.Folder)!=null?ModelProfile.Light:ModelProfile.Builtin;}}
+    internal ModelProfile PolishModel{get{return Active.Embedded!=null&&!Active.BilingualOnly?Active:Active!=ModelProfile.Builtin&&EmbeddedFile.Q4.Find(Embedded.Folder)!=null?ModelProfile.Light:ModelProfile.Builtin;}}
     internal void WarmEmbedded(ModelProfile p,CancellationToken ct){ObserveFailure(TestModel(p,ct));}
     readonly HttpClient http;
     readonly int port;
@@ -349,7 +349,7 @@ public sealed partial class Engine : IDisposable {
         // PDF passages have their own formula/number review. Multi-line groups
         // are checked line by line after alignment, then split on mismatch.
         bool check=!options.Batch&&!options.Paper&&!Breaks.IsMatch(raw);
-        if(value!=null&&model.Hunyuan&&(check&&QualityIssue(raw,value,target)!=null||options.Terminology.Missing(value)!=null))value=null;
+        if(value!=null&&(model.Hunyuan||model.BilingualOnly)&&(check&&QualityIssue(raw,value,target)!=null||(!model.BilingualOnly&&options.Terminology.Missing(value)!=null)))value=null;
         if(value==null){
             ct.ThrowIfCancellationRequested();
             if(phase!=null)phase("正在用本机模型重试…");
@@ -367,11 +367,13 @@ public sealed partial class Engine : IDisposable {
         }else if(check){
             string issue=QualityIssue(raw,value,target);if(issue!=null)throw new QualityWarning(issue);
         }
-        var missing=options.Terminology.Missing(value);
-        if(missing!=null){
-            if(Breaks.IsMatch(raw))return null;
-            if(!options.Paper)throw new QualityWarning("固定译法未采用：「"+missing+"」");
-            return value; // document quality report flags this; never cache an unverified result
+        if(!model.BilingualOnly){
+            var missing=options.Terminology.Missing(value);
+            if(missing!=null){
+                if(Breaks.IsMatch(raw))return null;
+                if(!options.Paper)throw new QualityWarning("固定译法未采用：「"+missing+"」");
+                return value; // document quality report flags this; never cache an unverified result
+            }
         }
         if(!options.Transient)Remember(key,value);
         return value;

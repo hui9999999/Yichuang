@@ -177,7 +177,7 @@ public partial class Desktop {
     }
     async void Connect(){
         var profile=engine.Active;
-        if(profile.Embedded!=null){Status(profile.Embedded.Find(engine.Embedded.Folder)==null?"请在「模型管理」中下载或导入混元翻译模型。":profile.DisplayName+" · 已安装，首次翻译时自动加载");return;}
+        if(profile.Embedded!=null){Status(profile.Embedded.Find(engine.Embedded.Folder)==null?"请在「模型管理」中下载或导入内置离线模型。":profile.DisplayName+" · 已安装，首次翻译时自动加载");return;}
         if(profile!=ModelProfile.Builtin){Status(profile.Label+" · "+profile.Model+" · 可在模型管理测试连接");return;}
         Btn("Reconnect").IsEnabled=false;Status("正在连接 FastFlowLM…",false);
         try{await engine.Ready(CancellationToken.None);if(translating==null&&profile==engine.Active)Status("本地模型就绪"+conflicts);}

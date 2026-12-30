@@ -113,8 +113,8 @@ public static class Bridge {
                 }
                 if(query.action=="status"){
                     // Only public display metadata crosses the native bridge.
-                    var models=engine.WebModels.Select(p=>new {id=p.Id,name=p.DisplayName,local=p.Local,batch=p.Local&&!p.Hunyuan}).ToArray();
-                    Write(pipe,json.Serialize(new {protocol=2,sitePolicy=true,inputVersion=1,inputLocal=engine.InputLocal().Id,local=model.Local,batch=model.Local&&!model.Hunyuan,profile=model.Id,model=model.Label,models=models,refiner=alternate==null?null:alternate.Label}));return;
+                    var models=engine.WebModels.Select(p=>new {id=p.Id,name=p.DisplayName,local=p.Local,batch=p.Local&&!p.Hunyuan&&!p.BilingualOnly}).ToArray();
+                    Write(pipe,json.Serialize(new {protocol=2,sitePolicy=true,inputVersion=1,inputLocal=engine.InputLocal().Id,local=model.Local,batch=model.Local&&!model.Hunyuan&&!model.BilingualOnly,profile=model.Id,model=model.Label,models=models,refiner=alternate==null?null:alternate.Label}));return;
                 }
                 if(query.action=="inputRead"){
                     Guid session;

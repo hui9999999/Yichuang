@@ -53,7 +53,7 @@ public partial class Desktop {
         On("EmbeddedFolder",()=>{
             using(var dialog=new Forms.FolderBrowserDialog{Description="选择内置翻译模型的下载目录。不会自动移动已有文件。",SelectedPath=engine.Embedded.Folder}){
                 if(dialog.ShowDialog()!=Forms.DialogResult.OK)return;
-                if(new[]{EmbeddedFile.Q4,EmbeddedFile.Q8}.Any(x=>x.Find(engine.Embedded.Folder)!=null&&x.Find(dialog.SelectedPath)==null)){
+                if(new[]{EmbeddedFile.Haidass,EmbeddedFile.Q4,EmbeddedFile.Q8}.Any(x=>x.Find(engine.Embedded.Folder)!=null&&x.Find(dialog.SelectedPath)==null)){
                     EmbeddedFeedback("请先将已有模型复制到新目录，再切换下载位置。");return;
                 }
                 if(!CanReleaseEmbedded())return;
@@ -65,7 +65,7 @@ public partial class Desktop {
         foreach(var pair in embeddedLabels){
             var f=pair.Key.Embedded;string file=f.Find(engine.Embedded.Folder);
             string state=file==null?"未安装":engine.Embedded.Loaded==f?engine.Embedded.Status:"已安装";
-            pair.Value.Text="Hy-MT3 1.8B  ·  "+f.Volume+"  ·  "+state;pair.Value.ToolTip=file??f.Name;
+            pair.Value.Text=f.RuntimeTag+"  ·  "+f.Volume+"  ·  "+state;pair.Value.ToolTip=file??f.Name;
         }
         Btn("EmbeddedRelease").IsEnabled=engine.Embedded.Loaded!=null;
     }
@@ -73,7 +73,7 @@ public partial class Desktop {
         var rows=Get<StackPanel>("EmbeddedRows");rows.Children.Clear();embeddedLabels.Clear();
         Get<ComboBox>("EmbeddedSource").IsEnabled=embeddedDownload==null;
         Btn("EmbeddedFolder").ToolTip=engine.Embedded.Folder;Btn("EmbeddedFolder").IsEnabled=embeddedDownload==null;
-        foreach(var p in new[]{ModelProfile.Light,ModelProfile.Precise}){
+        foreach(var p in new[]{ModelProfile.Fast,ModelProfile.Light,ModelProfile.Precise}){
             var f=p.Embedded;var installed=f.Find(engine.Embedded.Folder)!=null;
             var info=new StackPanel{MinWidth=175,VerticalAlignment=VerticalAlignment.Center};
             info.Children.Add(new TextBlock{Text=p.DisplayName+(p==engine.Active&&installed?"  ·  当前":""),FontSize=15,FontWeight=FontWeights.SemiBold});
@@ -83,8 +83,10 @@ public partial class Desktop {
             if(downloadingModel==p){actions.Children.Add(ModelAction("暂停",()=>{if(embeddedDownload!=null)embeddedDownload.Cancel();}));continue;}
             if(installed){
                 if(p!=engine.Active)actions.Children.Add(ModelAction("设为全局",()=>ChangeModel(p)));
-                if(p!=engine.Preferred)actions.Children.Add(ModelAction("设为精译",()=>{if(ReviewLocked())return;var prev=catalog.Preferred;catalog.Preferred=p.Id;try{SaveCatalog();}catch{catalog.Preferred=prev;throw;}RefreshModels();}));
-                else actions.Children.Add(new TextBlock{Text="精译模型",Style=(Style)w.Resources["Note"],VerticalAlignment=VerticalAlignment.Center});
+                if(!p.BilingualOnly){
+                    if(p!=engine.Preferred)actions.Children.Add(ModelAction("设为精译",()=>{if(ReviewLocked())return;var prev=catalog.Preferred;catalog.Preferred=p.Id;try{SaveCatalog();}catch{catalog.Preferred=prev;throw;}RefreshModels();}));
+                    else actions.Children.Add(new TextBlock{Text="精译模型",Style=(Style)w.Resources["Note"],VerticalAlignment=VerticalAlignment.Center});
+                }
                 actions.Children.Add(ModelAction("试译测速",()=>TryEmbedded(p)));
             }
             if(embeddedDownload==null){

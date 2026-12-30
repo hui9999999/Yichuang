@@ -10,8 +10,8 @@ public sealed partial class Engine {
     internal static readonly string[] Styles={"自然流畅","忠实直译","文学润色","口语交流","专业技术","商务正式","自定义"};
     internal static string StyleName(string s){return s=="直译"?Styles[1]:Styles.Contains(s)?s:Styles[0];}
     internal string LocalStyle=Styles[0],LocalPrompt="";
-    internal string StyleOf(ModelProfile p){return StyleName(p.Hunyuan?LocalStyle:p.Style);}
-    internal string CustomOf(ModelProfile p){return (p.Hunyuan?LocalPrompt:p.Prompt)??"";}
+    internal string StyleOf(ModelProfile p){return p.BilingualOnly?Styles[0]:StyleName(p.Hunyuan?LocalStyle:p.Style);}
+    internal string CustomOf(ModelProfile p){return p.BilingualOnly?"":(p.Hunyuan?LocalPrompt:p.Prompt)??"";}
     internal string StyleKey {get{return StyleOf(Active)+"\0"+CustomOf(Active);}}
     sealed class Writing {
         internal string Style,Custom,Previous="",Draft="";
@@ -71,15 +71,16 @@ public sealed partial class Engine {
         bool local=UsesLocalService(model);if(local)BeginLocalUse();
         try{
         target=Direction(text,target);
+        if(model.BilingualOnly&&target!="简体中文"&&target!="英语")throw new IOException("极速轻量模型（Haidass 2.0）仅支持简体中文与英语互译，请切换到其他模型。");
         var vocabulary=Vocabulary;
-        var options=Options(model,style);options.Fresh=fresh||transient;options.Transient=transient;options.Paper=paperTerms!=null||options.Style=="学术论文";int limit=priority>=3?850:1100;
+        var options=Options(model,style);options.Fresh=fresh||transient;options.Transient=transient;options.Paper=paperTerms!=null||options.Style=="学术论文";int limit=model.BilingualOnly?450:priority>=3?850:1100;
         var output=new StringBuilder();var lines=Breaks.Split(text);
         var drafts=draft==null?null:Breaks.Split(draft);
         string context=paperContext??"";
         for(int i=0;i<lines.Length;i+=2){
             ct.ThrowIfCancellationRequested();if(i>0)output.Append(lines[i-1]);
             int end=i;string part=lines[i];
-            if(part.Length<=limit&&!Reserved.IsMatch(part)&&Regex.IsMatch(part,@"\p{L}")&&vocabulary.Resolve(part,target,context,paperTerms??fileTerms,domain).Hints.Count==0){
+            if(!model.BilingualOnly&&part.Length<=limit&&!Reserved.IsMatch(part)&&Regex.IsMatch(part,@"\p{L}")&&vocabulary.Resolve(part,target,context,paperTerms??fileTerms,domain).Hints.Count==0){
                 int size=part.Length,count=1;
                 for(int j=i+2;j<lines.Length&&count<12;j+=2){
                     size+=lines[j-1].Length+lines[j].Length;if(size>limit||Reserved.IsMatch(lines[j]))break;

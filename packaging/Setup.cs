@@ -135,6 +135,7 @@ class Setup {
             if(!File.Exists(Path.Combine(root,"runtime",backend,name)))throw new InvalidDataException("缺少内置推理组件："+name);
         }
         if(!File.Exists(Path.Combine(root,"runtime","vulkan","ggml-vulkan.dll")))throw new InvalidDataException("缺少 GPU 运行库");
+        if(!File.Exists(Path.Combine(root,"runtime","haidass","Yichuang.Haidass.exe")))throw new InvalidDataException("缺少内置极速翻译组件");
         return release;
     }
     static string RunningInside(string root){

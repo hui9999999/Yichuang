@@ -48,6 +48,7 @@ foreach($line in Get-Content -LiteralPath 'lib/ocr/SOURCES.txt'){
 if($verified -ne 4){throw 'Incomplete OCR model manifest'}
 & ./speech/build.ps1 (Split-Path $dest -Parent) -Testing:$Testing
 & ./packaging/runtime.ps1 (Split-Path $dest -Parent)
+& ./haidass/build.ps1 (Split-Path $dest -Parent)
 $ocrDest=Join-Path (Split-Path $dest -Parent) 'ocr'
 New-Item -ItemType Directory -Force $ocrDest | Out-Null
 $ocrExpected=@{}

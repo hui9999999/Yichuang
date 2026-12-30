@@ -12,7 +12,7 @@ namespace Yichuang {
 public sealed partial class Engine {
     // Separate task from translation: no translation cache, glossary, prompt, or fallback.
     internal async Task<string> MeetingPart(ModelProfile p,string text,string instruction,CancellationToken ct){
-        if(p.Hunyuan)throw new InvalidOperationException("请选择通用对话模型，而非专用翻译模型。");
+        if(p.Hunyuan||p.BilingualOnly)throw new InvalidOperationException("请选择通用对话模型，而非专用翻译模型。");
         var notify=p.Managed==""?null:RuntimeActivity;
         using(await ReserveRuntime(p,ct).ConfigureAwait(false)){
             try{
