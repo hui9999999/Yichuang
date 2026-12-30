@@ -23,8 +23,10 @@ public partial class Desktop {
                 Get<ComboBox>("SpeechLeft").SelectedIndex=1;
                 if(speech.RightLanguage!="简体中文"||speech.LeftLanguage!="英语")throw new Exception("swap");
                 Btn("SpeechSwap").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-                if(Get<ComboBox>("SpeechRight").Items.Contains("俄语"))throw new Exception("SenseVoice pair limits");
+                if(Get<ComboBox>("SpeechRight").Items.Contains("日语")||Get<ComboBox>("SpeechRight").Items.Contains("俄语"))throw new Exception("Paraformer pair limits");
                 Get<ComboBox>("SpeechEngine").SelectedIndex=1;
+                if(!Get<ComboBox>("SpeechRight").Items.Contains("日语")||Get<ComboBox>("SpeechRight").Items.Contains("俄语"))throw new Exception("SenseVoice pair limits");
+                Get<ComboBox>("SpeechEngine").SelectedIndex=2;
                 if(!Get<ComboBox>("SpeechRight").Items.Contains("俄语"))throw new Exception("Whisper pair limits");
                 Get<ComboBox>("SpeechEngine").SelectedIndex=0;
                 CreateSpeechOverlay();speechOverlay.Opacity=0;SetSpeechFloat(true);

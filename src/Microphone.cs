@@ -150,12 +150,13 @@ public partial class Desktop {
         if(micProbe!=null){StopMicTest();return;}
         if(speechJob!=null||speechDownload!=null||quitting)return;
         comparing=compare;probeCancelled=comparisonShown=false;
-        var start=new ProcessStartInfo(Path.Combine(SpeechModel.Root,"Yichuang.Speech.exe"),compare?"mic sense auto 2":"meter sense auto 1"){
+        var m=compare&&SelectedSpeech.FastLive&&SelectedSpeech.Installed?SelectedSpeech:SpeechModel.All[0];
+        var start=new ProcessStartInfo(Path.Combine(SpeechModel.Root,"Yichuang.Speech.exe"),compare?"mic "+m.Id+" auto 2":"meter "+m.Id+" auto 1"){
             WorkingDirectory=SpeechModel.Root,UseShellExecute=false,CreateNoWindow=true,
             RedirectStandardInput=true,RedirectStandardOutput=true,RedirectStandardError=true};
         string sample="";
 #if TESTING
-        if(liveSample!=null){start.Arguments=compare?"mic-replay sense auto 2":"meter-replay sense auto 1";sample=SpeechArg(liveSample);}
+        if(liveSample!=null){start.Arguments=compare?"mic-replay "+m.Id+" auto 2":"meter-replay "+m.Id+" auto 1";sample=SpeechArg(liveSample);}
 #endif
         if(!string.IsNullOrEmpty(playbackName))start.EnvironmentVariables["YICHUANG_PLAYBACK_GATE"]=playbackName;
         ConfigureMic(start);ConfigureEnglish(start,compare);
@@ -166,7 +167,7 @@ public partial class Desktop {
         try{
             UpdateSpeech();ResetMicMeter("正在打开麦克风…");
             lane.Child.Start();started=true;lane.Child.BeginErrorReadLine();
-            lane.Send("");lane.Send(sample);
+            lane.Send(SpeechArg(m.Folder));lane.Send(sample);
             while(!timeout.IsCompleted){
                 var packet=lane.Child.StandardOutput.ReadLineAsync();
                 if(await Task.WhenAny(packet,timeout)!=packet){lane.Send("finish");break;}

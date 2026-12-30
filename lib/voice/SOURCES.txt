@@ -1,14 +1,15 @@
 Yichuang offline speech components (Windows x64)
-SenseVoiceSmall INT8 - Alibaba Group / FunAudioLLM / FunASR, converted by csukuangfj; see SenseVoice-MODEL_LICENSE.txt
-https://huggingface.co/csukuangfj/sherpa-onnx-sense-voice-zh-en-ja-ko-yue-2024-07-17/tree/2365baeacb507f821a0c8120fcee3d484dba7a07
+Paraformer-zh-small INT8 (2024-03-09) - Alibaba Group / FunASR, converted by csukuangfj
+https://huggingface.co/csukuangfj/sherpa-onnx-paraformer-zh-small-2024-03-09/tree/63ddc3cd0f2810b68289a7b3876e62ef5d53d6df
 Silero VAD - Silero Team; https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/silero_vad.onnx
 sherpa-onnx - k2-fsa (NuGet org.k2fsa.sherpa.onnx and runtime.win-x64 1.13.8), bundles Microsoft ONNX Runtime 1.28.2.
 NAudio - Mark Heath (NuGet NAudio.Core and NAudio.Wasapi 2.2.1)
-Optional Whisper by OpenAI (Base/Small INT8, ONNX conversions by csukuangfj) downloaded separately on request.
+Optional SenseVoiceSmall INT8 (Alibaba Group / FunAudioLLM / FunASR, converted by csukuangfj; see SenseVoice-MODEL_LICENSE.txt) and Whisper by OpenAI (Base/Small INT8, ONNX conversions by csukuangfj) downloaded separately on request.
+https://huggingface.co/csukuangfj/sherpa-onnx-sense-voice-zh-en-ja-ko-yue-2024-07-17/tree/2365baeacb507f821a0c8120fcee3d484dba7a07
 https://huggingface.co/csukuangfj/sherpa-onnx-whisper-base
 https://huggingface.co/csukuangfj/sherpa-onnx-whisper-small
 
-c71f0ce00bec95b07744e116345e33d8cbbe08cef896382cf907bf4b51a2cd51  model.int8.onnx
+3ef6c19369b912f7caf3cef8e545c5ccd1a33d9d7ec792a46668dc41c4b229ec  model.int8.onnx
 303e01786b271eb464b3f43d18a375f2f17d37bc708a37c2fdf45b289fb5bfaa  NAudio-LICENSE.txt
 fcf493fc47a2f478a65303886b975fbdbf714cbb1f2d79f7fce97e4bb16b01a8  NAudio.Core.dll
 618ef0e49d64e7a66dfe64bbf6ae81705b9d9683d8a9f321e5c3024d666bdf82  NAudio.Wasapi.dll
@@ -21,7 +22,7 @@ cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30  sherpa-LICENSE
 c6b73e6afa57bc103234f02e070ef70cd57c01c0234ee23a7d8564037e75a171  sherpa-onnx.dll
 9e2449e1087496d8d4caba907f23e0bd3f78d91fa552479bb9c23ac09cbb1fd6  silero_vad.onnx
 2e63e9a38b6e8fc0c7bc37ce174caca1862870856c6daf5697cfb785e925520b  Silero-LICENSE.txt
-f449eb28dc567533d7fa59be34e2abca8784f771850c78a47fb731a31429a1dc  tokens.txt
+4b2d964e18b9cf139b473003b6698fb2ed9a2a5ec55b93daa677b28f578897aa  tokens.txt
 b5d65a59060e68c4ff940e1eddfa6f94b2d68fdf58ed7f4dd57721c997e35e9d  Whisper-LICENSE.txt
 
 RNNoise v0.2 (Xiph.Org), Windows x64 SSE2, built with Zig 0.13.0. Model 0b50c45 embedded. See RNNoise-LICENSE.txt.

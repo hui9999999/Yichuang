@@ -74,7 +74,7 @@ public partial class Desktop {
                 Btn("ReviewCompare").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                 for(int i=0;i<460&&micProbe!=null;i++)await Task.Delay(50);
                 string result=Get<TextBlock>("MicStatus").Text;
-                if(!result.Contains("Whisper Base")||!result.Contains("SenseVoice")||speechRows.Count!=0||speechJob!=null)throw new Exception("compare: "+result);
+                if(!result.Contains("Whisper Base")||!result.Contains("Paraformer")||speechRows.Count!=0||speechJob!=null)throw new Exception("compare: "+result);
                 w.Height=870;w.UpdateLayout();SaveSelectionPreview((FrameworkElement)w.Content,"English-compare.png");
                 StopMicTest();if(Get<TextBlock>("MicStatus").Text.Contains("Whisper"))throw new Exception("diagnostic cleanup");
             }
@@ -103,17 +103,21 @@ public partial class Desktop {
                 if(LiveMode!=1||Get<WrapPanel>("SpeechModeRow").Visibility!=Visibility.Visible)throw new Exception("no live selector");
                 Get<RadioButton>("LiveMode0").IsChecked=true;
                 if(LiveMode!=0)throw new Exception("fast mode");
-                if(!SelectedSpeech.Builtin||!SelectedSpeech.Installed)throw new Exception("SenseVoice not installed");
+                if(!SelectedSpeech.Builtin||!SelectedSpeech.Installed)throw new Exception("Paraformer not installed");
                 Get<ComboBox>("SpeechEngine").SelectedIndex=1;
-                if(LiveMode!=2||Get<WrapPanel>("SpeechModeRow").Visibility!=Visibility.Collapsed)throw new Exception("Whisper must not preview");
+                if(LiveMode==2||Get<WrapPanel>("SpeechModeRow").Visibility!=Visibility.Visible)throw new Exception("SenseVoice should support preview");
                 var sources=Get<ComboBox>("SpeechDownloadSource");
+                if(sources.Items.Contains(ModelDownload.Labels[ModelDownload.Magic]))throw new Exception("unverified SenseVoice source offered");
+                if(!Get<ComboBox>("SpeechLanguage").Items.Contains("日语")||Get<ComboBox>("SpeechLanguage").Items.Contains("俄语"))throw new Exception("SenseVoice language list");
+                Get<ComboBox>("SpeechEngine").SelectedIndex=2;
+                if(LiveMode!=2||Get<WrapPanel>("SpeechModeRow").Visibility!=Visibility.Collapsed)throw new Exception("Whisper must not preview");
                 if(sources.Items.Contains(ModelDownload.Labels[ModelDownload.Magic]))throw new Exception("unverified Base encoder offered");
                 sources.SelectedItem=ModelDownload.Labels[ModelDownload.Mirror];
                 if(speech.DownloadSource!=ModelDownload.Mirror)throw new Exception("wrong source mapping");
-                Get<ComboBox>("SpeechEngine").SelectedIndex=2;
+                Get<ComboBox>("SpeechEngine").SelectedIndex=3;
                 if(!sources.Items.Contains(ModelDownload.Labels[ModelDownload.Magic]))throw new Exception("missing Small source");
                 sources.SelectedItem=ModelDownload.Labels[ModelDownload.Magic];
-                Get<ComboBox>("SpeechEngine").SelectedIndex=1;
+                Get<ComboBox>("SpeechEngine").SelectedIndex=2;
                 if(sources.SelectedIndex!=0)throw new Exception("incompatible source retained");
                 w.UpdateLayout();SaveSelectionPreview((FrameworkElement)w.Content,"voice-download.png");
                 if(!Get<ComboBox>("SpeechLanguage").Items.Contains("俄语"))throw new Exception("language list");

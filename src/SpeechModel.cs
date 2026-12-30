@@ -14,7 +14,10 @@ internal sealed class SpeechModel {
     }
     SpeechModel(string id,string title,string url,params Asset[] entries){Id=id;Title=title;Url=url;files=entries;}
     internal static readonly SpeechModel[] All={
-        new SpeechModel("sense","SenseVoice Small","",new Asset("model.int8.onnx",239233841,""),new Asset("tokens.txt",315894,"")),
+        new SpeechModel("paraformer","Paraformer 中英轻量","",new Asset("model.int8.onnx",81828675,""),new Asset("tokens.txt",75352,"")),
+        new SpeechModel("sense","SenseVoice Small","https://huggingface.co/csukuangfj/sherpa-onnx-sense-voice-zh-en-ja-ko-yue-2024-07-17/resolve/2365baeacb507f821a0c8120fcee3d484dba7a07/",
+            new Asset("model.int8.onnx",239233841,"c71f0ce00bec95b07744e116345e33d8cbbe08cef896382cf907bf4b51a2cd51"),
+            new Asset("tokens.txt",315894,"f449eb28dc567533d7fa59be34e2abca8784f771850c78a47fb731a31429a1dc")),
         new SpeechModel("base","Whisper Base","https://huggingface.co/csukuangfj/sherpa-onnx-whisper-base/resolve/bb53ee204431c90d314c1cc08d28d23e5b7927cc/",
             new Asset("base-decoder.int8.onnx",130672026,"9759d217388a01b3a4c7c15533201067b48ae819c4daafc8624e64b9409dc02d"),
             new Asset("base-encoder.int8.onnx",29120534,"0b8fb1304b6109976038efff5ace81720e00386f3ff6b54ee8c75291ca0a1e11"),
@@ -24,8 +27,10 @@ internal sealed class SpeechModel {
             new Asset("small-encoder.int8.onnx",112442483,"4cbe7b22fa9026b843b60a68640c747de05bafb1a11b57edc0e66c232d9f33a9"),
             new Asset("small-tokens.txt",816730,"b34b360dbb493e781e479794586d661700670d65564001f23024971d1f2fa126")),
     };
+    internal static SpeechModel ById(string id){return All.FirstOrDefault(m=>m.Id==id)??All[0];}
     internal static string Root{get{return Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"voice");}}
-    internal bool Builtin{get{return Id=="sense";}}
+    internal bool Builtin{get{return Id=="paraformer";}}
+    internal bool FastLive{get{return Id=="paraformer"||Id=="sense";}}
     internal string Folder{get{
         if(Builtin)return Root;
 #if TESTING
@@ -44,13 +49,13 @@ internal sealed class SpeechModel {
     internal bool Resumable{get{return !Builtin&&Directory.Exists(Folder+".partial");}}
     string MagicUrl(Asset f){
         // Same size but a different SHA-256 on ModelScope: never mix these encoder builds.
-        if(f.Name=="base-encoder.int8.onnx")return null;
+        if(Id=="sense"||f.Name=="base-encoder.int8.onnx")return null;
         string rev=Id=="base"?"71ac65b58bb313dcffb52d91b30561b9f50f37c3":"893b50bd57565edb13eb1dfe84d33bfef77b0102";
         return "https://modelscope.cn/models/pengzhendong/sherpa-onnx-whisper-"+Id+"/resolve/"+rev+"/"+f.Name;
     }
     internal async Task Install(IProgress<int> progress,CancellationToken ct,int choice=0,IProgress<string> status=null){
         if(Builtin||Installed)return;
-        if(choice==ModelDownload.Magic&&Id=="base")throw new InvalidOperationException("魔搭缺少匹配的 Base 编码器，请改用自动选择。");
+        if(choice==ModelDownload.Magic&&(Id=="base"||Id=="sense"))throw new InvalidOperationException("魔搭缺少匹配的该模型文件，请改用自动选择。");
         string stage=Folder+".partial";Directory.CreateDirectory(stage);
         using(var lease=new FileStream(stage+".lock",FileMode.OpenOrCreate,FileAccess.Write,FileShare.None,1,FileOptions.DeleteOnClose)){
             long done=0,total=files.Sum(f=>f.Size);int last=-1;

@@ -83,7 +83,8 @@ public partial class Desktop {
         });
     }
     void ConfigurePair(){
-        var names=ConversationLanguage.Names.Take(SelectedSpeech.Builtin?4:ConversationLanguage.Names.Length).ToArray();
+        int count=SelectedSpeech.Id=="paraformer"?2:SelectedSpeech.Id=="sense"?4:ConversationLanguage.Names.Length;
+        var names=ConversationLanguage.Names.Take(count).ToArray();
         if(!names.Contains(speech.LeftLanguage))speech.LeftLanguage=names[0];
         if(!names.Contains(speech.RightLanguage)||speech.RightLanguage==speech.LeftLanguage)speech.RightLanguage=names.First(x=>x!=speech.LeftLanguage);
         changingPair=true;

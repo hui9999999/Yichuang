@@ -45,15 +45,18 @@ partial class SpeechWorker {
             probe=probe||args[0]=="meter-replay";mic=mic||args[0]=="mic-replay"||probe;
 #endif
             if(!probe&&!replay&&args[0]!="file"&&args[0]!="mic"&&args[0]!="system")return 2;
-            if(args[1]!="sense"&&args[1]!="base"&&args[1]!="small")return 2;
+            if(args[1]!="paraformer"&&args[1]!="sense"&&args[1]!="base"&&args[1]!="small")return 2;
             string folder=ReadString(),file=ReadString();
             string gate=Environment.GetEnvironmentVariable("YICHUANG_PLAYBACK_GATE");
             if(args[0]!="file"&&!string.IsNullOrEmpty(gate))playbackGate=EventWaitHandle.OpenExisting(gate);
             new Thread(Listen){IsBackground=true}.Start();
-            var config=new OfflineRecognizerConfig();var model=args[1];
+            var config=new OfflineRecognizerConfig();var model=args[1];bool fast=model=="paraformer"||model=="sense";
             config.ModelConfig.NumThreads=Math.Max(1,Math.Min(4,Environment.ProcessorCount/2));
             config.ModelConfig.Provider="cpu";
-            if(model=="sense"){
+            if(model=="paraformer"){
+                config.ModelConfig.Paraformer.Model="model.int8.onnx";
+                config.ModelConfig.Tokens="tokens.txt";
+            }else if(model=="sense"){
                 config.ModelConfig.SenseVoice.Model="model.int8.onnx";
                 config.ModelConfig.SenseVoice.Language=args[2];
                 config.ModelConfig.SenseVoice.UseInverseTextNormalization=1;
@@ -69,34 +72,34 @@ partial class SpeechWorker {
             var v=new VadModelConfig();v.SampleRate=Rate;v.NumThreads=1;
             v.SileroVad.Model="silero_vad.onnx";v.SileroVad.WindowSize=Frame;
             bool live=args[0]!="file";
-            int mode=live&&model=="sense"&&args.Length==4?int.Parse(args[3]):2;
+            int mode=live&&fast&&args.Length==4?int.Parse(args[3]):2;
             if(mode<0||mode>2)return 2;
             bool dual=live&&Environment.GetEnvironmentVariable("YICHUANG_DUAL_INPUT")=="1";
             v.SileroVad.MinSpeechDuration=.18f;
-            v.SileroVad.MinSilenceDuration=!live?.42f:model!="sense"?.28f:mode==0?.24f:mode==1?.32f:.42f;
-            v.SileroVad.MaxSpeechDuration=!live?14:model!="sense"||mode==0?4.8f:mode==1?6:7;
+            v.SileroVad.MinSilenceDuration=!live?.42f:!fast?.28f:mode==0?.24f:mode==1?.32f:.42f;
+            v.SileroVad.MaxSpeechDuration=!live?14:!fast||mode==0?4.8f:mode==1?6:7;
             // Two speakers use independent final-only decoders. Segment near natural
             // breaks rather than waiting for the longer precision-mode timeout.
-            if(dual&&model=="sense"){
+            if(dual&&fast){
                 v.SileroVad.MinSilenceDuration=.30f;v.SileroVad.MaxSpeechDuration=5.5f;
                 config.ModelConfig.NumThreads=Math.Max(1,Math.Min(3,Environment.ProcessorCount/4));
             }
             var microphone=mic?new MicrophoneInput(ref v):null;
             // Some native Windows builds cannot open non-ASCII absolute paths.
-            // Resolve the VAD first, then load Whisper relative to this child's own cwd.
-            bool diagnostic=mic&&!probe&&model=="sense"&&Environment.GetEnvironmentVariable("YICHUANG_COMPARE")=="1";
+            // Resolve the VAD first, then load optional models relative to this child's own cwd.
+            bool diagnostic=mic&&!probe&&fast&&Environment.GetEnvironmentVariable("YICHUANG_COMPARE")=="1";
             int noiseMode=diagnostic?1:mic&&microphone.Enhanced?MicrophoneInput.Option("YICHUANG_MIC_NOISE",1,3):
                 !live&&MicrophoneInput.Option("YICHUANG_FILE_NOISE",0,1)==1?2:0;
             using(var noise=noiseMode==0?null:new NoiseFilter(noiseMode,!mic||MicrophoneInput.Option("YICHUANG_MIC_PROTECT",1,1)==1))
             using(var vad=new VoiceActivityDetector(v,40)){
-                if(!probe&&model!="sense")Directory.SetCurrentDirectory(folder);
+                if(!probe&&model!="paraformer")Directory.SetCurrentDirectory(folder);
                 using(var recognizer=probe?null:new OfflineRecognizer(config)){
-                    var pipe=new SpeechWorker{sense=model=="sense",noise=noise,microphone=microphone,recognizer=recognizer,vad=vad,live=live,mode=mode};
+                    var pipe=new SpeechWorker{sense=fast,noise=noise,microphone=microphone,recognizer=recognizer,vad=vad,live=live,mode=mode};
 #if TESTING
                     pipe.fastReplay=replay&&Environment.GetEnvironmentVariable("YICHUANG_FAST_REPLAY")=="1";
 #endif
-                    pipe.reviewWords=model=="sense"&&mic&&!probe&&(args[2]=="auto"||args[2]=="en")&&Environment.GetEnvironmentVariable("YICHUANG_WORD_REVIEW")=="1";
-                    pipe.SetupReview(model=="sense",diagnostic);
+                    pipe.reviewWords=fast&&mic&&!probe&&(args[2]=="auto"||args[2]=="en")&&Environment.GetEnvironmentVariable("YICHUANG_WORD_REVIEW")=="1";
+                    pipe.SetupReview(fast,diagnostic);
                     if(args[0]=="file"||replay)pipe.FileAudio(file);else pipe.Live(mic);
                     pipe.Flush();pipe.CompleteReviews();
                 }
@@ -333,7 +336,7 @@ partial class SpeechWorker {
                     if(e.BytesRecorded==0||paused||stopping)return;
                     // Keep the timeline running even when our own voice must not reach ASR.
                     bool mute=SuppressPlayback();var copy=new byte[e.BytesRecorded];if(!mute)Buffer.BlockCopy(e.Buffer,0,copy,0,e.BytesRecorded);
-                    if(!chunks.TryAdd(Tuple.Create(copy,Stopwatch.GetTimestamp(),mute)))Interlocked.Exchange(ref failure,new IOException("识别速度跟不上播放，请切换到 SenseVoice 后重试。"));
+                    if(!chunks.TryAdd(Tuple.Create(copy,Stopwatch.GetTimestamp(),mute)))Interlocked.Exchange(ref failure,new IOException("识别速度跟不上播放，请切换到 Paraformer 后重试。"));
                 };
                 capture.RecordingStopped+=(s,e)=>{if(e.Exception!=null)Interlocked.Exchange(ref failure,e.Exception);chunks.CompleteAdding();};
                 capture.StartRecording();Console.WriteLine("ready 0"+(mic?" "+Encode(device.FriendlyName):""));

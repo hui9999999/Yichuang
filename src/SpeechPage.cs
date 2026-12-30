@@ -133,11 +133,12 @@ public partial class Desktop {
         var box=Get<ComboBox>(name);box.ItemsSource=choices;box.SelectedIndex=selected>=0&&selected<choices.Length?selected:0;
     }
     void SpeechLanguages(int language){
-        SelectSpeech("SpeechLanguage",voiceLabels.Where((x,i)=>SelectedSpeech.Builtin?i<6:i!=5).ToArray(),language);
+        var items=SelectedSpeech.Id=="paraformer"?voiceLabels.Take(3).ToArray():SelectedSpeech.Id=="sense"?voiceLabels.Take(6).ToArray():voiceLabels.Where((x,i)=>i!=5).ToArray();
+        SelectSpeech("SpeechLanguage",items,language);
     }
     void SpeechDownloadOptions(){
         var box=Get<ComboBox>("SpeechDownloadSource");
-        var choices=ModelDownload.Labels.Where((name,i)=>SelectedSpeech.Id!="base"||i!=ModelDownload.Magic).ToArray();
+        var choices=ModelDownload.Labels.Where((name,i)=>(SelectedSpeech.Id!="base"&&SelectedSpeech.Id!="sense")||i!=ModelDownload.Magic).ToArray();
         int id=speech.DownloadSource;
         if(id<0||id>=ModelDownload.Labels.Length||!choices.Contains(ModelDownload.Labels[id]))id=0;
         box.ItemsSource=choices;box.SelectedItem=ModelDownload.Labels[id];
@@ -253,7 +254,9 @@ public partial class Desktop {
         Get<ComboBox>("SpeechDownloadSource").IsEnabled=!busy;
         Btn("SpeechManage").Visibility=m.Builtin?Visibility.Collapsed:Visibility.Visible;
         Btn("SpeechManage").IsEnabled=!active&&micProbe==null&&!fetchingReview;Btn("SpeechManage").Content=down?"暂停下载":ready?"移除模型":m.Resumable?"继续下载":"下载模型";
-        Label("SpeechModelHint",m.Builtin?(ready?(Dialogue?"双向支持中、英、日、韩。俄语等请选 Whisper。":"内置 · 中、英、日、韩、粤语。俄语等请选 Whisper。"):"缺少内置组件，请使用完整安装包。"):(ready?"已安装 · 支持俄语等多种语言"+(AudioFile?"":" · 整句听译"):"按需下载 · "+m.SizeMB+" MB，安装后可离线识别"));
+        Label("SpeechModelHint",m.Builtin?(ready?(Dialogue?"内置 · 轻量快速，双向支持中、英。日韩请下载 SenseVoice，俄语等请选 Whisper。":"内置 · 轻量快速，支持中、英双语。日韩粤语请下载 SenseVoice，俄语等请选 Whisper。"):"缺少内置组件，请使用完整安装包。"):
+            m.Id=="sense"?(ready?"已安装 · 支持中、英、日、韩、粤语":"按需下载 · "+m.SizeMB+" MB，支持中、英、日、韩、粤语"):
+            (ready?"已安装 · 支持俄语等多种语言"+(AudioFile?"":" · 整句听译"):"按需下载 · "+m.SizeMB+" MB，安装后可离线识别"));
         var start=Btn("SpeechStart");start.IsEnabled=micProbe==null&&!down&&(active||ready)&&!quitting;
         start.Content=speechFinishing?"取消剩余":active?(Transcribing?"结束转写":Dialogue?"结束对话":"结束翻译"):Transcribing?"开始转写":Dialogue?"开始对话":"开始翻译";start.Tag=active?"\uE71A":"\uE768";
         Btn("SpeechPause").Visibility=active&&!speechFinishing?Visibility.Visible:Visibility.Collapsed;Btn("SpeechPause").IsEnabled=speechReady;Btn("SpeechPause").Content=speechPaused?"继续":"暂停";

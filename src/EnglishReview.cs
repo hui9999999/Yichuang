@@ -5,7 +5,7 @@ using System.Windows.Controls;
 
 namespace Yichuang {
 public partial class Desktop {
-    SpeechModel EnglishModel {get{return SpeechModel.All[speech.EnglishModel==2?2:1];}}
+    SpeechModel EnglishModel {get{return SpeechModel.ById(speech.EnglishModel==2?"small":"base");}}
     bool fetchingReview,comparing,probeCancelled;
     void SetupEnglishReview(){
         if(!speech.ReviewWords)speech.ReviewMode=0;
@@ -39,8 +39,8 @@ public partial class Desktop {
         install.Visibility=enabled&&(!model.Installed||fetchingReview)?Visibility.Visible:Visibility.Collapsed;
         install.IsEnabled=fetchingReview||!busy&&!testing;
         install.Content=fetchingReview?"暂停下载":model.Resumable?"继续下载":"下载 · "+model.SizeMB+" MB";
-        Label("ReviewHint",!enabled?"仅用主模型，不复核短句。":!SelectedSpeech.Builtin?"当前主模型已是 Whisper。切回 SenseVoice 可启用双模型复核。":
-            !model.Installed?"未安装复核模型，暂用 SenseVoice 复听。下载后自动启用，不上传音频。":
+        Label("ReviewHint",!enabled?"仅用主模型，不复核短句。":!SelectedSpeech.FastLive?"当前主模型已是 Whisper。切回 Paraformer 或 SenseVoice 可启用双模型复核。":
+            !model.Installed?"未安装复核模型，暂用 "+SelectedSpeech.Title+" 复听。下载后自动启用，不上传音频。":
             (speech.ReviewMode==1?"短词和可疑混合短句由 Whisper 复听。":"对较长短语同时复核原声和降噪音频。")+"仅限麦克风自动或英语，候选需点选。空闲 90 秒释放。");
         Btn("ReviewCompare").IsEnabled=!busy&&(!testing||comparing);
         Btn("ReviewCompare").Content=testing&&comparing?"停止对比":"识别对比";
@@ -82,8 +82,9 @@ public partial class Desktop {
         if(string.Equals(hint,line.EnglishClean,StringComparison.OrdinalIgnoreCase))line.EnglishClean=hint;
     }
     string ComparisonText(string[] f,bool unavailable,bool fallback){
+        string primary=SelectedSpeech.FastLive&&SelectedSpeech.Installed?SelectedSpeech.Title:SpeechModel.All[0].Title;
         Func<int,string> show=i=>fallback&&(i==2||i==4)?"降噪不可用":string.IsNullOrEmpty(f[i])?"未识别":SpeechText(f[i]);
-        return "SenseVoice   原声："+show(1)+"   /   降噪："+show(2)+"\n"+EnglishModel.Title+
+        return primary+"   原声："+show(1)+"   /   降噪："+show(2)+"\n"+EnglishModel.Title+
             (unavailable?"   加载失败，请重新安装模型":EnglishModel.Installed?"   原声："+show(3)+"   /   降噪："+show(4):"   未安装，可在语音设置下载");
     }
 }

@@ -18,7 +18,7 @@ public partial class Desktop {
     int latencyCount,previewCount;
     long latencyTotal;
     bool slowing;
-    int LiveMode{get{return SelectedSpeech.Builtin&&!AudioFile&&!AudioBoth?speech.Speed:2;}}
+    int LiveMode{get{return SelectedSpeech.FastLive&&!AudioFile&&!AudioBoth?speech.Speed:2;}}
     void SetupLiveMode(){
         if(speech.Speed<0||speech.Speed>2)speech.Speed=1;
         Get<RadioButton>("LiveMode"+speech.Speed).IsChecked=true;
@@ -29,7 +29,7 @@ public partial class Desktop {
     }
     void RefreshLiveMode(bool busy){
         var row=Get<WrapPanel>("SpeechModeRow");
-        row.Visibility=AudioFile||AudioBoth||!SelectedSpeech.Builtin?Visibility.Collapsed:Visibility.Visible;
+        row.Visibility=AudioFile||AudioBoth||!SelectedSpeech.FastLive?Visibility.Collapsed:Visibility.Visible;
         if(AudioFile||Transcribing)Get<TextBlock>("SpeechLatency").Visibility=Visibility.Collapsed;
         row.IsEnabled=!busy;
         Label("LiveModeHint",Transcribing?(speech.Speed==2?"停顿后显示完整原文":"边听边显示，停顿后校正"):speech.Speed==0?"尽早出字，句尾可能调整":speech.Speed==1?"边听边译，停顿后校正":"等语句完整后再翻译");
