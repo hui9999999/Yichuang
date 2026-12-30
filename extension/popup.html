@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><title>译窗 · 双语阅读</title><link rel="stylesheet" href="popup.css"></head>
+<body>
+<section id="home">
+  <header><img src="logo.png" alt="" width="30"><h1>译窗</h1><button id="model" title="重新检测桌面连接"><i></i><span>检测连接中…</span><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#rotate"/></svg></button></header>
+  <div class="route">
+    <label class="modelRow"><span>网页模型</span><select id="webModel" disabled><option value="">跟随桌面端</option></select></label>
+    <label class="modelRow"><span>目标语言</span><select id="lang"></select></label>
+    <div class="siteScope"><label>本站单独设置<input id="siteScope" type="checkbox"></label><label>本站仅用本地<input id="localOnly" type="checkbox"></label></div>
+  </div>
+  <div id="modelHint" role="status" hidden></div>
+  <div id="applyChoice" hidden><div id="applyText"></div><button id="retranslate">重新翻译本页</button><button id="later">下次生效</button></div>
+  <div id="standalone" hidden>
+    <small>此页不支持网页操作，可直接输入文字翻译。</small>
+    <textarea id="quickText" rows="3" maxlength="16000" aria-label="待翻译文字" placeholder="输入或粘贴文字"></textarea>
+    <button id="quickRun">翻译文字</button>
+    <div id="quickResult" role="status" hidden></div>
+  </div>
+  <div id="pageTools">
+  <div class="caption"><strong>阅读模式</strong><span id="progress" role="status"></span></div>
+  <button id="retryFailed" hidden>重试失败段落并继续</button>
+  <div class="segment" id="modes" role="group" aria-label="阅读模式"><button data-mode="off" aria-pressed="true">原文</button><button data-mode="both">双语</button><button data-mode="only">译文</button></div>
+  <button id="main"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h12M8 2l1 3m3 0c-1 6-5 10-10 12m4-9 5 6m1 7 5-12 5 12m-8-4h6"/></svg><b>翻译当前网页</b><kbd>Alt + Shift + Y</kbd></button>
+  <div class="quick"><button data-mode="selection"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5M8 8h8m-4 0v8m-2 0h4"/></svg>翻译选区</button><button data-mode="input"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5H3v14h6M15 5h6v14h-6M10 3h4m-2 0v18m-2 0h4"/></svg>输入翻译</button></div>
+  </div>
+  <div class="rows">
+    <label><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a9 9 0 0 1-13 8L3 21l1.4-5A9 9 0 1 1 21 11.5Z"/><path d="M8 10h8m-8 4h5"/></svg>网页悬浮气泡<input id="bubble" type="checkbox" role="switch"></label>
+    <button id="inputPrefs" data-page="writing"><svg viewBox="0 0 24 24"><path d="M4 17v3h3L20 7l-3-3zM14 7l3 3"/></svg>输入翻译气泡<span id="inputState">设置</span><svg viewBox="0 0 24 24"><use href="#arrow"/></svg></button>
+    <div id="bubbleGuide" hidden><span id="grantHint"></span><button id="enableBubble">授权开启</button><button id="skipBubble">不用</button></div>
+    <label><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 3 16 8-7 2-2 7Z"/><path d="m13 13 7 7"/></svg>划词即译<input id="selectionAuto" type="checkbox" role="switch"></label>
+    <label><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg>此网站自动双语<input id="always" type="checkbox" role="switch"></label>
+  </div>
+  <div class="rows">
+    <button id="manage"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l9-5 9 5-9 5zM3 12l9 5 9-5M3 17l9 5 9-5"/></svg>管理模型<span>桌面端</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6M7 6h11v11"/></svg></button>
+    <button data-page="styles"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18 9 5l6 13M5 14h8m3-3q5-2 5 2v5m0-4q-6-1-5 3 1 2 5 0"/></svg>译文样式<span id="themeName"></span><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#arrow"/></svg></button>
+    <button data-page="options"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h5m4 0h9M3 12h10m4 0h4M3 18h4m4 0h10"/><circle cx="10" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="9" cy="18" r="2"/></svg>气泡与更多设置<svg viewBox="0 0 24 24" aria-hidden="true"><use href="#arrow"/></svg></button>
+  </div>
+</section>
+<section id="writing" hidden>
+  <header><button data-page="home" aria-label="返回"><svg viewBox="0 0 24 24"><use href="#back"/></svg></button><h1>输入翻译</h1></header>
+  <div class="rows">
+    <label>输入后显示翻译气泡<input id="inputAuto" type="checkbox" role="switch"></label>
+    <label>翻译后直接替换<input id="inputDirect" type="checkbox" role="switch"></label>
+  </div>
+  <small>「译」跟随光标，点击才翻译。默认先预览，可编辑后替换，不会自动发送。直接替换仅用于可核对的普通文本框。</small>
+  <div class="caption"><strong>独立于网页阅读</strong></div>
+  <div class="rows">
+    <label>输入模型<select id="inputModel"></select></label>
+    <label>默认语言<select id="inputTarget"></select></label>
+    <label>表达风格<select id="inputStyle"></select></label>
+  </div>
+  <small id="inputNote"></small>
+  <div class="caption"><strong id="inputHost">本站</strong></div>
+  <div class="rows">
+    <label>本站语言<select id="inputSite"></select></label>
+    <label>本站禁用输入翻译<input id="inputBlocked" type="checkbox" role="switch"></label>
+  </div>
+  <small>仅保存设置，不写入翻译历史。密码、验证码及识别出的支付字段不参与翻译。</small>
+</section>
+<section id="styles" hidden>
+  <header><button data-page="home" aria-label="返回"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#back"/></svg></button><h1>译文样式</h1><button id="reset">恢复默认</button></header>
+  <article lang="en">The morning light fills the room.<div id="preview" lang="zh-CN">晨光洒满了房间。</div></article>
+  <div class="caption"><strong>双语排版</strong></div>
+  <div class="segment" id="themes" role="group" aria-label="双语排版"><button data-theme="natural">自然</button><button data-theme="line">竖线</button><button data-theme="wash">底色</button><button data-theme="underline">下划线</button></div>
+  <div class="rows">
+    <label>字体<select id="font"><option value="">跟随网页</option><option value="Microsoft YaHei">微软雅黑</option><option value="SimSun">宋体</option><option value="KaiTi">楷体</option></select></label>
+    <label>字号<select id="size"><option value="100">跟随网页</option><option value="90">90%</option><option value="115">115%</option><option value="130">130%</option></select></label>
+    <label>段落间距<select id="space"><option value="6">标准</option><option value="2">紧凑</option><option value="14">宽松</option></select></label>
+  </div>
+  <div class="rows"><div class="colors" role="group" aria-label="译文颜色">译文颜色<button title="跟随网页" data-color="">自动</button><button title="蓝色" data-color="#1564ae"></button><button title="绿色" data-color="#107964"></button><button title="灰色" data-color="#9298a6"></button><input id="color" type="color" title="自定义颜色" aria-label="自定义颜色"></div></div>
+  <small>修改后自动保存并应用到当前网页。仅看译文时保留网页排版，只调整字体、字号和颜色。</small>
+</section>
+<section id="options" hidden>
+  <header><button data-page="home" aria-label="返回"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#back"/></svg></button><h1>气泡与更多设置</h1></header>
+  <div class="caption"><strong>侧边气泡</strong></div>
+  <div class="rows">
+    <label>气泡大小<select id="bubbleSize"><option value="34">小 · 34 px</option><option value="40">标准 · 40 px</option><option value="48">大 · 48 px</option></select></label>
+    <label>空闲不透明度<select id="bubbleFade"><option value="0.35">35%</option><option value="0.58">58%</option><option value="0.85">85%</option><option value="1">100%</option></select></label>
+    <label>在此网站隐藏<input type="checkbox" id="hideSite" role="switch"></label>
+    <button id="reveal">在当前网页重新显示气泡</button>
+  </div>
+  <small>单击切换双语和原文，拖动到左右两侧可吸附。悬停切换模式，右键可隐藏。</small>
+  <div class="caption"><strong>翻译性能</strong></div>
+  <div class="rows">
+    <label>翻译速度<select id="speed"><option value="auto">智能 · 推荐</option><option value="fast">极速</option><option value="eco">节能</option></select></label>
+    <label>提前翻译下一屏<input type="checkbox" id="prefetch" role="switch"></label>
+    <label>复用翻译结果<input type="checkbox" id="reuse" role="switch"></label>
+  </div>
+  <small id="speedHint"></small>
+  <div class="caption"><strong>模型与隐私</strong></div>
+  <small>跟随译窗桌面端的全局模型。云端翻译或精译会把原文发给所选服务，请先确认页面内容适合发送。可在桌面端「模型管理」重置网页授权。</small>
+  <small>快捷键 Alt + Shift + Y 切换双语和原文。</small>
+</section>
+<div id="info" role="status" hidden></div>
+<svg class="defs" aria-hidden="true"><defs><path id="arrow" d="m9 6 6 6-6 6"/><path id="back" d="m14 5-7 7 7 7"/><path id="rotate" d="M21 4v6h-6m6 0a9 9 0 1 0-2 8"/></defs></svg>
+<script src="access.js"></script><script src="web-options.js"></script><script src="popup.js"></script></body></html>

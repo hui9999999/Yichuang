@@ -1,0 +1,16 @@
+.tools/
+dist/
+output/
+tmp/
+node_modules/
+bin/
+obj/
+.vs/
+**/__pycache__/
+*.user
+*.log
+*.bak
+*.tmp
+lib/**/*.onnx
+lib/**/*.dll
+lib/**/*.exe

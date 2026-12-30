@@ -1,0 +1,33 @@
+Yichuang offline speech components (Windows x64)
+SenseVoiceSmall INT8 - Alibaba Group / FunAudioLLM / FunASR, converted by csukuangfj; see SenseVoice-MODEL_LICENSE.txt
+https://huggingface.co/csukuangfj/sherpa-onnx-sense-voice-zh-en-ja-ko-yue-2024-07-17/tree/2365baeacb507f821a0c8120fcee3d484dba7a07
+Silero VAD - Silero Team; https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/silero_vad.onnx
+sherpa-onnx - k2-fsa (NuGet org.k2fsa.sherpa.onnx and runtime.win-x64 1.13.8), bundles Microsoft ONNX Runtime 1.28.2.
+NAudio - Mark Heath (NuGet NAudio.Core and NAudio.Wasapi 2.2.1)
+Optional Whisper by OpenAI (Base/Small INT8, ONNX conversions by csukuangfj) downloaded separately on request.
+https://huggingface.co/csukuangfj/sherpa-onnx-whisper-base
+https://huggingface.co/csukuangfj/sherpa-onnx-whisper-small
+
+c71f0ce00bec95b07744e116345e33d8cbbe08cef896382cf907bf4b51a2cd51  model.int8.onnx
+303e01786b271eb464b3f43d18a375f2f17d37bc708a37c2fdf45b289fb5bfaa  NAudio-LICENSE.txt
+fcf493fc47a2f478a65303886b975fbdbf714cbb1f2d79f7fce97e4bb16b01a8  NAudio.Core.dll
+618ef0e49d64e7a66dfe64bbf6ae81705b9d9683d8a9f321e5c3024d666bdf82  NAudio.Wasapi.dll
+7f66f939a881baf4f46a2216496798edf4a1429878b646d12674aa62f27d8a25  onnxruntime.dll
+2f07c72751aed99790b8a4869cf2311df85a860b22ded05fa22803587a48922c  ORT-LICENSE.txt
+0e07b95f3a8d6230037707c5c4a2b554d12c4cb67369669ac255635528ffcee2  ORT-ThirdPartyNotices.txt
+7dba975a2069691db4992b0592d70828b330d2f8a30a71450f4e152a554e84f8  SenseVoice-MODEL_LICENSE.txt
+cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30  sherpa-LICENSE.txt
+2729a0da3fbd20fb4e14e157f7cc0e00af848b55f04121319d445c138aeba214  sherpa-onnx-c-api.dll
+c6b73e6afa57bc103234f02e070ef70cd57c01c0234ee23a7d8564037e75a171  sherpa-onnx.dll
+9e2449e1087496d8d4caba907f23e0bd3f78d91fa552479bb9c23ac09cbb1fd6  silero_vad.onnx
+2e63e9a38b6e8fc0c7bc37ce174caca1862870856c6daf5697cfb785e925520b  Silero-LICENSE.txt
+f449eb28dc567533d7fa59be34e2abca8784f771850c78a47fb731a31429a1dc  tokens.txt
+b5d65a59060e68c4ff940e1eddfa6f94b2d68fdf58ed7f4dd57721c997e35e9d  Whisper-LICENSE.txt
+
+RNNoise v0.2 (Xiph.Org), Windows x64 SSE2, built with Zig 0.13.0. Model 0b50c45 embedded. See RNNoise-LICENSE.txt.
+https://codeload.github.com/xiph/rnnoise/tar.gz/refs/tags/v0.2 (SHA256 e4a17eb1493b7551f9f7781d2acc67b8847d6ed7c4b64db0fd62c017021ae1ec)
+https://media.xiph.org/rnnoise/models/rnnoise_data-0b50c45.tar.gz (SHA256 4ac81c5c0884ec4bd5907026aaae16209b7b76cd9d7f71af582094a2f98f4b43)
+Extract src/rnnoise_data.c and .h into source tree; build there:
+zig cc -target x86_64-windows-gnu -mcpu=baseline -O3 -shared -s -DWIN32 -DRNNOISE_BUILD -DDLL_EXPORT -Iinclude -Isrc src/denoise.c src/rnn.c src/pitch.c src/kiss_fft.c src/celt_lpc.c src/nnet.c src/nnet_default.c src/parse_lpcnet_weights.c src/rnnoise_data.c src/rnnoise_tables.c -o ../rnnoise.dll
+3a5fc44f3ddf067f80188d67817b46e072cd5a624019c7fa69f345c1468cf21b  rnnoise.dll
+45d37ca1cdb278c088e1aa85e0e65ca3a534ed86a28dcc96ca16810248a61d35  RNNoise-LICENSE.txt

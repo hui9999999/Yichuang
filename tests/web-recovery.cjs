@@ -1,0 +1,63 @@
+const {chromium}=require('playwright');
+const assert=require('node:assert/strict');
+const path=require('node:path');
+(async()=>{
+ const browser=await chromium.launch({executablePath:'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',headless:true});
+ try{
+  const p=await browser.newPage({viewport:{width:1060,height:790}}),errors=[];
+  p.setDefaultTimeout(3800);p.on('pageerror',e=>errors.push(e.message));
+  await p.setContent('<main></main>');
+  await p.evaluate(()=>{
+   window.saved={bubble:true,webModel:'a',lang:'简体中文'};window.sent=[];
+   const attach=Element.prototype.attachShadow;Element.prototype.attachShadow=function(q){return attach.call(this,{...q,mode:'open'});};
+   window.chrome={storage:{local:{get:async()=>({...saved}),set:async q=>Object.assign(saved,q)},onChanged:{addListener(){}}},runtime:{onMessage:{addListener(){}},sendMessage:async q=>{
+    if(q.kind==='modelStatus')return {sitePolicy:true,model:'Local',profile:'a',protocol:2,local:true,models:[{id:'a',name:'Local',local:true},{id:'b',name:'Cloud',local:false}]};
+    if(q.kind==='siteAuto')return {enabled:false};
+    if(q.kind!=='translate')return {};
+    sent.push(q);if(window.fail&&q.text.includes('Broken'))return {error:'未允许网页内容发送到云端。'};
+    return {text:'译'+q.text};
+   }}};
+  });
+  for(const file of ['reader.js','web-options.js','bubble.js'])await p.addScriptTag({path:path.resolve(process.argv[2]||'extension',file)});
+  const start=html=>p.evaluate(html=>{yichuangReader({mode:'off'});sent.length=0;document.querySelector('main').innerHTML=html;yichuangReader({mode:'both',lang:'简体中文'});},html);
+  const done=n=>p.waitForFunction(n=>!yichuangReader.status().busy&&yichuangReader.status().count===n,n);
+  await start('<pre>Just code</pre>');await done(0);
+  await p.evaluate(()=>document.querySelector('main').insertAdjacentHTML('beforeend','<p>Late text</p>'));await done(1);
+  const mixed='<div>Explore learning resources <a href="#">Find out more</a></div><ul><li>Introduction<ul><li>Nested item</li></ul></li></ul><p class="notranslate">Private</p>';
+  await start(mixed);await done(4);
+  assert.deepEqual(await p.evaluate(()=>sent.map(q=>q.text).sort()),['Explore learning resources','Find out more','Introduction','Nested item']);
+  await p.evaluate(()=>document.querySelector('p').classList.remove('notranslate'));await done(5);
+  await p.evaluate(()=>document.querySelector('p').classList.add('notranslate'));await done(4);
+  await p.evaluate(()=>yichuangReader({mode:'off'}));assert.equal(await p.locator('main').innerHTML(),mixed);
+  await start('<p>A sentence <span class="notranslate">Private phrase</span></p>');await done(1);
+  assert.ok(await p.evaluate(()=>!sent.some(q=>q.text.includes('Private'))));
+  await p.evaluate(()=>document.querySelector('main p span').className='');
+  await p.waitForFunction(()=>sent.some(q=>q.text.includes('Private'))&&!yichuangReader.status().busy);
+  await p.evaluate(()=>document.querySelector('main p span').className='notranslate');
+  await p.waitForFunction(()=>document.querySelector('[data-yc-result]')&&!document.querySelector('[data-yc-result]').textContent.includes('Private'));
+  await start('<p>'+('Testing long text. '.repeat(1090))+'</p>');await done(1);
+  assert.ok(await p.evaluate(()=>sent.length>1&&sent.every(q=>q.text.length<=16000)&&sent.map(q=>q.text).join(' ').split('Testing').length===1091));
+  await p.evaluate(()=>window.fail=true);await start('<nav><a href="#">Models</a><a href="#">Broken label</a></nav><p>Good</p><p>Broken text</p><p>Later</p>');
+  await p.waitForFunction(()=>yichuangReader.status().failed&&!yichuangReader.status().busy);
+  assert.ok(await p.evaluate(()=>yichuangReader.status().paused));
+  const orb=p.locator('#orb');await orb.click({button:'right'});await p.locator('#retryFailed').waitFor();
+  await p.screenshot({path:'.tools/web-partial.png'});
+  await p.evaluate(()=>window.fail=false);await p.locator('#retryFailed').click();await done(5);
+  assert.equal(await p.evaluate(()=>sent.filter(q=>q.text==='Good').length),1);
+  const before=await p.evaluate(()=>sent.length);
+  await orb.click({button:'right'});await p.locator('#webModel').selectOption('b');await p.locator('#lang').selectOption('英语');await p.locator('#later').click();
+  await p.mouse.click(10,10);await orb.hover();await p.locator('[data-mode=only]').click();await done(5);
+  assert.equal(await p.evaluate(()=>sent.length),before);
+  await p.evaluate(()=>document.querySelector('main').insertAdjacentHTML('beforeend','<p>Scroll</p>'));await done(6);
+  assert.ok(await p.evaluate(()=>sent.every(q=>q.webProfile==='a'&&q.target==='简体中文')));
+  await p.evaluate(()=>yichuangReader({mode:'both',lang:'英语',restart:true}));await done(6);
+  assert.ok(await p.evaluate(()=>sent.at(-1).webProfile==='b'&&sent.at(-1).target==='英语'));
+  await p.evaluate(()=>{saved['siteRoute:'+location.hostname]={webModel:'a',lang:'日语'};saved['localOnly:'+location.hostname]=true;});
+  await start('<p>A private page</p>');await done(1);
+  assert.ok(await p.evaluate(()=>sent.length===1&&sent[0].localOnly&&sent[0].webProfile==='a'&&sent[0].target==='日语'));
+  await p.evaluate(()=>{saved['siteRoute:'+location.hostname].webModel='b';});
+  await start('<p>Not for cloud</p>');await p.waitForFunction(()=>yichuangReader.status().error.includes('仅允许本地'));
+  assert.equal(await p.evaluate(()=>sent.length),0);
+  assert.deepEqual(errors,[]);console.log('Empty, dynamic, mixed DOM, nested lists, opt-outs, long blocks, selective retry, display reuse and frozen routes OK');
+ }finally{await browser.close();}
+})().catch(e=>{console.error(e);process.exitCode=1});

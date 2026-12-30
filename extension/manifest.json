@@ -1,0 +1,13 @@
+{
+  "manifest_version":3,
+  "name":"译窗 · 双语阅读",
+  "version":"0.11.20",
+  "description":"跟随桌面端或独立选择网页翻译模型，支持侧边气泡、划词即译、网页双语阅读和输入框翻译。",
+  "key":"MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAqP17rC69jYxLUzXRmKXyxOqDd5BLqt0Rv7eBD8pj31FGfFRJFXt67ZOIBNpTCvck4gEO7OuWa2AQ/QG9V1AAys0IvYxcxzXUNidi82+/XVPZSP6zjfK20HIiKCaAz9d/ybbJVIOJLinnWR9Qe+zBqPbwh/F9qbBu6P6IbuWaR5+zq1++v3Wh4ZmY8nJsJzcoLuq3UqTSfgHiGwogOquurTXRRjlfMTmFeVfjzVvRXyBb3vVVkgkpHEUofVNeS7rFhu3MSLrP6SBoNEatNi4iiDPGNZoXepZfit5qhFzPjYSdlYmiEfXpKEJcJbXnelFeuYdSx2CaFag4d5kGIEQW+wIDAQAB",
+  "icons":{"128":"logo.png"},
+  "action":{"default_popup":"popup.html","default_title":"译窗"},
+  "permissions":["activeTab","scripting","nativeMessaging","storage"],
+  "optional_host_permissions":["https://*/*","http://*/*"],
+  "background":{"service_worker":"background.js"},
+  "commands":{"toggle":{"suggested_key":{"default":"Alt+Shift+Y"},"description":"切换双语阅读和原文"}}
+}

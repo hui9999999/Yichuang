@@ -1,0 +1,105 @@
+const path=require('node:path');
+const assert=require('node:assert/strict');
+module.exports=async function selection(page){
+  await page.setViewportSize({width:820,height:540});
+  await page.evaluate(()=>{
+    document.head.querySelectorAll('style').forEach(style=>style.remove());
+    document.body.innerHTML=`<style>body{background:#101923;color:#dae6f3;margin:48px;font:21px/1.65 Segoe UI}p{margin:0 0 24px}span{display:inline-block}input,div[contenteditable]{display:block;margin:12px 0}</style>
+      <p><span id="sentence">The clouds are clearing. We can go outside and enjoy the sunshine.</span></p>
+      <span id="word">Sunshine</span>
+      <input type="password" value="test-only"><textarea>Text field</textarea><div contenteditable>Editor</div>`;
+    window.requests=[];window.copied='';
+    Object.defineProperty(navigator,'clipboard',{value:{writeText:async text=>{window.copied=text;}}});
+    chrome.storage={local:{get:async()=>({selectionAuto:true,lang:'简体中文'})},onChanged:{addListener:f=>window.settings=f}};
+    chrome.runtime.id='test';
+    chrome.runtime.sendMessage=async q=>{if(q.kind==='claimGesture')return {web:true};requests.push(q);return window.localTranslate(q);};
+  });
+  const script=path.resolve(__dirname,'../extension/selection.js');
+  await page.addScriptTag({path:script});await page.addScriptTag({path:script});
+  const box=page.locator('[data-yc-result=selection]');
+  const text=box.locator('article[aria-busy=false]');
+  const a=await page.locator('#sentence').boundingBox();
+  await page.mouse.move(a.x+1,a.y+14);await page.mouse.down();await page.mouse.move(a.x+a.width-1,a.y+a.height-12,{steps:10});await page.mouse.up();
+  await text.waitFor({timeout:8000});
+  assert.match(await text.textContent(),/[\u4e00-\u9fff]/);
+  assert.equal(await page.evaluate(()=>requests.length),1);
+  assert.equal(await page.evaluate(()=>requests[0].text),await page.locator('#sentence').textContent());
+  assert.equal(await page.evaluate(()=>requests[0].action),'quick');
+  const pos=await box.boundingBox();assert.ok(pos.y>=a.y+a.height-5&&pos.x>=0&&pos.x+pos.width<=820);
+  await page.screenshot({path:path.resolve(__dirname,'../.tools/selection-preview.png'),clip:{x:0,y:10,width:725,height:260},style:'input,textarea,div[contenteditable],#word{visibility:hidden}'});
+  await box.getByRole('button',{name:'原文',exact:true}).click();assert.ok((await box.locator('section > div').textContent()).length>0);
+  await box.getByRole('button',{name:'收起',exact:true}).click();
+  await box.getByRole('button',{name:'复制译文'}).click();assert.equal(await page.evaluate(()=>copied),await text.textContent());
+  await box.getByRole('combobox',{name:'目标语言'}).selectOption('日语');await text.waitFor({timeout:8000});
+  assert.equal(await page.evaluate(()=>requests.at(-1).target),'日语');
+  const firstTranslation=await text.textContent();
+  await box.getByRole('button',{name:'固定内容',exact:true}).click();
+  assert.equal(await page.evaluate(()=>requests.length),2);
+  await page.mouse.move(pos.x+105,pos.y+22);await page.mouse.down();await page.mouse.move(405,310,{steps:5});await page.mouse.up();
+  assert.ok((await box.boundingBox()).x>250);
+  await page.mouse.click(12,12);assert.ok(await box.isVisible());
+  await page.locator('#word').dblclick();await page.waitForFunction(()=>requests.length===3);
+  await box.nth(1).locator('article[aria-busy=false]').waitFor({timeout:8000});
+  assert.equal(await page.evaluate(()=>requests.at(-1).text),'Sunshine');
+  assert.equal(await box.count(),2);assert.equal(await text.first().textContent(),firstTranslation);
+  await box.nth(1).getByRole('button',{name:'固定内容',exact:true}).click();
+  await page.keyboard.press('Escape');assert.equal(await box.count(),2);
+  await box.nth(1).getByRole('button',{name:'关闭'}).click();
+  await box.getByRole('button',{name:'解除固定'}).click({button:'right'});
+  await box.getByText('固定位置，连续翻译').click();
+  const fixed=await box.boundingBox();
+  await page.locator('#word').dblclick();await page.waitForFunction(()=>requests.length===4);await text.waitFor({timeout:8000});
+  assert.equal(await box.count(),1);assert.deepEqual(await box.boundingBox(),fixed);
+  assert.equal(await page.evaluate(()=>requests.at(-1).target),'日语');
+  await page.keyboard.press('Escape');assert.equal(await box.count(),1);
+  await box.getByRole('button',{name:'解除固定'}).click();
+  await page.keyboard.press('Escape');assert.equal(await box.count(),0);
+  for(const selector of ['input','textarea','[contenteditable]']){
+    await page.locator(selector).dblclick();await page.waitForTimeout(160);assert.equal(await box.count(),0);
+  }
+  assert.equal(await page.evaluate(()=>requests.length),4);
+  await page.evaluate(()=>{chrome.runtime.sendMessage=async q=>{
+    if(q.kind==='claimGesture'){window.claim=q;return {web:false};}requests.push(q);
+  };});
+  await page.locator('#word').dblclick();await page.waitForFunction(()=>window.claim);await page.waitForTimeout(60);
+  assert.deepEqual(await page.evaluate(()=>Object.keys(claim).sort()),['kind','released']);
+  assert.equal(await box.count(),0);assert.equal(await page.evaluate(()=>requests.length),4);
+  await page.evaluate(()=>{chrome.runtime.sendMessage=async q=>{
+    if(q.kind==='claimGesture')return new Promise(r=>window.ack=()=>r({web:true}));requests.push(q);
+  };});
+  await page.locator('#word').dblclick();await page.waitForFunction(()=>window.ack);await page.keyboard.press('Escape');
+  await page.evaluate(()=>ack());await page.waitForTimeout(60);assert.equal(await box.count(),0);assert.equal(await page.evaluate(()=>requests.length),4);
+  await page.evaluate(()=>{let n=0;chrome.runtime.sendMessage=async q=>{if(q.kind==='claimGesture')return {web:true};requests.push(q);if(!n++)return new Promise(r=>window.finish=()=>r({text:'旧译文'}));return {text:'新译文'};};});
+  await page.locator('#word').dblclick();await page.waitForFunction(()=>!!window.finish);
+  await box.getByRole('button',{name:'固定内容',exact:true}).click({button:'right'});
+  await box.getByText('固定位置，连续翻译').click();
+  await page.locator('#sentence').dblclick();await text.waitFor({timeout:3000});await page.evaluate(()=>window.finish());
+  assert.equal(await text.textContent(),'新译文');
+  await box.getByRole('button',{name:'解除固定'}).click();
+  await page.mouse.click(12,12);assert.equal(await box.count(),0);
+  await page.evaluate(()=>{chrome.runtime.sendMessage=async q=>{if(q.kind==='claimGesture')return {web:true};requests.push(q);return q.action==='polish'?{model:'本地',text:'润色结果'}:q.action==='refine'?{model:'云端 · 示例',text:'精译结果'}:{model:'本地',refiner:'云端 · 示例',text:'初译结果'};};});
+  await page.locator('#word').dblclick();await text.waitFor({timeout:3000});
+  const countBefore=await page.evaluate(()=>requests.length);
+  await box.getByText('云端精译').click();await box.getByText('查看初译').waitFor();
+  assert.equal(await text.textContent(),'精译结果');
+  await box.getByText('对照').click();assert.match(await box.locator('aside').textContent(),/初译结果/);
+  await box.getByText('查看初译').click();assert.equal(await text.textContent(),'初译结果');
+  assert.equal(await page.evaluate(()=>requests.length),countBefore+1);
+  await box.getByText('本地润色').click();await box.getByText('查看润色').waitFor({state:'hidden'});
+  assert.equal(await text.textContent(),'润色结果');assert.equal(await page.evaluate(()=>requests.at(-1).draft),'初译结果');
+  await box.getByText('查看精译').click();assert.equal(await text.textContent(),'精译结果');
+  await box.getByText('查看润色').click();assert.equal(await text.textContent(),'润色结果');
+  assert.equal(await page.evaluate(()=>requests.length),countBefore+2);
+  await box.getByRole('combobox',{name:'翻译风格'}).selectOption('口语交流');await text.waitFor();
+  assert.equal(await page.evaluate(()=>requests.at(-1).style),'口语交流');
+  await page.keyboard.press('Escape');
+  await page.setViewportSize({width:320,height:280});await page.locator('#word').dblclick();await text.waitFor({timeout:3000});
+  const small=await box.boundingBox();assert.ok(small.x>=0&&small.y>=0&&small.x+small.width<=320&&small.y+small.height<=280);
+  await box.getByRole('button',{name:'关闭'}).click();assert.equal(await box.count(),0);
+  await page.locator('#word').dblclick();await text.waitFor({timeout:3000});
+  await box.getByRole('button',{name:'固定内容',exact:true}).click();
+  await page.evaluate(()=>settings({selectionAuto:{newValue:false}},'local'));
+  assert.equal(await box.count(),0);
+  await page.locator('#word').dblclick();await page.waitForTimeout(180);assert.equal(await box.count(),0);
+  console.log('Selection drag, double-click, copy, target switch, pin, move, dismissal, privacy, race and disable OK');
+};
