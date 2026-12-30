@@ -37,6 +37,7 @@
     <Reference Include="System.Net.Http" />
     <Reference Include="System.IO.Compression" />
     <Reference Include="System.IO.Compression.FileSystem" />
+    <Reference Include="System.Windows.Forms" />
     <Reference Include="System.Xaml" />
     <Reference Include="System.Xml" />
     <Reference Include="WindowsBase">
@@ -67,6 +68,12 @@
   <ItemGroup>
     <EmbeddedResource Include="..\src\AppDialog.xaml">
       <LogicalName>AppDialog.xaml</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="SetupWindow.xaml">
+      <LogicalName>SetupWindow.xaml</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="..\src\logo.ico">
+      <LogicalName>logo.ico</LogicalName>
     </EmbeddedResource>
     <EmbeddedResource Include="..\dist\Yichuang-portable.zip" Condition="Exists('..\dist\Yichuang-portable.zip')">
       <LogicalName>portable.zip</LogicalName>

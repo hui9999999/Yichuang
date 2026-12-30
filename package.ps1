@@ -33,7 +33,7 @@ $bundleHash=$Matches[1]
 function Make-Setup([string]$name,[bool]$offline){
     $flags=@();if($offline){$flags+='/define:OFFLINE'}
     $stage="$pwd/.tools/$name"
-    & "$fx/csc.exe" /nologo /codepage:65001 /optimize+ /platform:x64 /target:winexe /win32manifest:src/app.manifest /win32icon:src/logo.ico @flags "/out:$stage" /resource:dist/Yichuang-portable.zip,portable.zip /r:System.Net.Http.dll /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll /r:System.Xaml.dll "/r:$fx/WPF/WindowsBase.dll" "/r:$fx/WPF/PresentationCore.dll" "/r:$fx/WPF/PresentationFramework.dll" /resource:src/AppDialog.xaml,AppDialog.xaml /r:Microsoft.CSharp.dll "$pwd\src\AppDialog.cs" "$pwd\src\EmbeddedFile.cs" "$pwd\src\ModelDownload.cs" "$pwd\packaging\Setup.cs" "$pwd\.tools\ReleaseVersion.cs"
+    & "$fx/csc.exe" /nologo /codepage:65001 /optimize+ /platform:x64 /target:winexe /win32manifest:src/app.manifest /win32icon:src/logo.ico @flags "/out:$stage" /resource:dist/Yichuang-portable.zip,portable.zip /r:System.Net.Http.dll /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll /r:System.Windows.Forms.dll /r:System.Xaml.dll "/r:$fx/WPF/WindowsBase.dll" "/r:$fx/WPF/PresentationCore.dll" "/r:$fx/WPF/PresentationFramework.dll" /resource:src/AppDialog.xaml,AppDialog.xaml /resource:packaging/SetupWindow.xaml,SetupWindow.xaml /resource:src/logo.ico,logo.ico /r:Microsoft.CSharp.dll "$pwd\src\AppDialog.cs" "$pwd\src\EmbeddedFile.cs" "$pwd\src\ModelDownload.cs" "$pwd\packaging\Setup.cs" "$pwd\.tools\ReleaseVersion.cs"
     if($LASTEXITCODE){throw 'Setup build failed'}
     if((Get-Item -LiteralPath $stage).VersionInfo.ProductVersion -ne $version){throw "Installer release mismatch: $name"}
     if($offline){
@@ -59,8 +59,16 @@ function Make-Setup([string]$name,[bool]$offline){
     }
     $test=Start-Process -FilePath $stage -ArgumentList '--verify' -WindowStyle Hidden -WorkingDirectory "$pwd/.tools" -Wait -PassThru
     if($test.ExitCode){throw "Setup verification failed: $name"}
-    Move-Item -LiteralPath $stage -Destination "dist/$name" -Force
-    Get-Item "dist/$name" | Select-Object FullName,Length
+    $live="dist/$name"
+    $backup=$null
+    if(Test-Path -LiteralPath $live){
+        $backup=Join-Path $pwd ('.tools\'+$name+'-'+[Guid]::NewGuid().ToString('N')+'.bak')
+        Move-Item -LiteralPath $live -Destination $backup
+    }
+    try{Move-Item -LiteralPath $stage -Destination $live}
+    catch{if($backup -and !(Test-Path -LiteralPath $live)){Move-Item -LiteralPath $backup -Destination $live};throw}
+    if($backup -and (Test-Path -LiteralPath $backup)){Remove-Item -LiteralPath $backup -Force -ErrorAction SilentlyContinue}
+    Get-Item $live | Select-Object FullName,Length
 }
 Make-Setup 'Yichuang-Setup.exe' $false
 if(!$StandardOnly){Make-Setup 'Yichuang-Offline-Setup.exe' $true}
