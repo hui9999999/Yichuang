@@ -17,7 +17,7 @@ foreach($backend in 'cpu','vulkan'){
             $count++
         }
     }
-    if($count -ne $(if($backend -eq 'cpu'){23}else{24})){throw "Unexpected $backend runtime file count: $count"}
+    if($count -ne $(if($backend -eq 'cpu'){23}else{1})){throw "Unexpected $backend runtime file count: $count"}
     foreach($stale in Get-ChildItem -LiteralPath $dir -File){
         if(!$expected.ContainsKey($stale.Name)){Remove-Item -LiteralPath $stale.FullName -Force}
     }

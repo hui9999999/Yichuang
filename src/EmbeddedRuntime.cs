@@ -126,8 +126,10 @@ internal sealed class EmbeddedRuntime : IDisposable {
     }
     async Task Start(EmbeddedFile model,string file,bool gpu,HttpClient client,CancellationToken ct){
         ct.ThrowIfCancellationRequested();Status=gpu?"正在尝试 GPU 加速":"正在加载 CPU 引擎";
-        string folder=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"runtime",gpu?"vulkan":"cpu");
-        string exe=Path.Combine(folder,"llama-server.exe");if(!File.Exists(exe))throw new IOException("缺少内置运行库，请使用完整程序包。");
+        string cpuFolder=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"runtime","cpu");
+        string exe=Path.Combine(cpuFolder,"llama-server.exe");if(!File.Exists(exe))throw new IOException("缺少内置运行库，请使用完整程序包。");
+        string folder=gpu?Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"runtime","vulkan"):cpuFolder;
+        if(gpu&&!File.Exists(Path.Combine(folder,"ggml-vulkan.dll")))throw new IOException("缺少 GPU 运行库，正在回退至 CPU 运行。");
         var listener=new TcpListener(IPAddress.Loopback,0);int port;
         try{listener.Start();port=((IPEndPoint)listener.LocalEndpoint).Port;}finally{listener.Stop();}
         string endpoint="http://127.0.0.1:"+port+"/",token=Guid.NewGuid().ToString("N"),alias="yichuang-"+Guid.NewGuid().ToString("N");

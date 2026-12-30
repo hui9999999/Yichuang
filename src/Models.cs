@@ -117,7 +117,7 @@ public sealed class ModelSettings {
         if(File.Exists(file))return Read(file);
         var catalog=new ModelSettings();
         if(!File.Exists(preferences)){
-            catalog.Active=ModelProfile.Light.Id;Store(file,catalog);
+            catalog.Active=ModelProfile.Fast.Id;Store(file,catalog);
         }
         return catalog;
     }

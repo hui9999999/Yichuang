@@ -18,7 +18,7 @@ public partial class Desktop {
     bool automaticName,settingName;
     CancellationTokenSource editorProbe;
     readonly HashSet<string> approvals=new HashSet<string>();
-    IEnumerable<ModelProfile> Models {get{return new[]{ModelProfile.Light,ModelProfile.Precise,ModelProfile.Fast}.Where(x=>x==engine.Active||x.Id==catalog.Active||x.Embedded.Find(engine.Embedded.Folder)!=null).Concat(ExternalModels);}}
+    IEnumerable<ModelProfile> Models {get{return new[]{ModelProfile.Fast,ModelProfile.Light,ModelProfile.Precise}.Where(x=>x==engine.Active||x.Id==catalog.Active||x.Embedded.Find(engine.Embedded.Folder)!=null).Concat(ExternalModels);}}
     IEnumerable<ModelProfile> ExternalModels{get{return new[]{ModelProfile.Builtin}.Concat(catalog.Profiles);}}
     readonly HashSet<string> webDenials=new HashSet<string>();
     bool askingCloud;
@@ -62,7 +62,7 @@ public partial class Desktop {
         if(!testing){
             engine.LoadUsage(Path.Combine(Bridge.Folder,"usage.json"));
             try{catalog=ModelSettings.LoadOrCreate(modelsPath,settings);}
-            catch(Exception){catalog.Active=ModelProfile.Light.Id;Status("模型配置不可用，本次使用内置模型。",false);}
+            catch(Exception){catalog.Active=ModelProfile.Fast.Id;Status("模型配置不可用，本次使用内置模型。",false);}
         }
         SetupTasks();SetupEmbedded();
         engine.Active=Models.FirstOrDefault(p=>p.Id==catalog.Active)??ModelProfile.Builtin;

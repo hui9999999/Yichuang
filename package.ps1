@@ -28,8 +28,8 @@ try{
     }
 }finally{$zip.Dispose()}
 $embeddedSource=Get-Content -Raw -Encoding UTF8 src/EmbeddedFile.cs
-if($embeddedSource -notmatch 'Q4=new EmbeddedFile\("Q4_K_M",\d+,"([0-9a-f]{64})"'){throw 'Cannot read Q4 model checksum from src/EmbeddedFile.cs'}
-$q4Hash=$Matches[1]
+if($embeddedSource -notmatch '"haidass-translate-2\.0-143m-q8_0\.gguf",160207840L,"([0-9a-f]{64})"'){throw 'Cannot read Haidass model checksum from src/EmbeddedFile.cs'}
+$bundleHash=$Matches[1]
 function Make-Setup([string]$name,[bool]$offline){
     $flags=@();if($offline){$flags+='/define:OFFLINE'}
     $stage="$pwd/.tools/$name"
@@ -37,8 +37,8 @@ function Make-Setup([string]$name,[bool]$offline){
     if($LASTEXITCODE){throw 'Setup build failed'}
     if((Get-Item -LiteralPath $stage).VersionInfo.ProductVersion -ne $version){throw "Installer release mismatch: $name"}
     if($offline){
-        $model=Join-Path $pwd 'dist/models/Hy-MT3-1.8B-Q4_K_M.gguf'
-        if((Get-FileHash -LiteralPath $model).Hash -ne $q4Hash){throw 'Q4 model checksum mismatch'}
+        $model=Join-Path $pwd 'dist/models/haidass-translate-2.0-143m-q8_0.gguf'
+        if((Get-FileHash -LiteralPath $model).Hash -ne $bundleHash){throw 'Haidass model checksum mismatch'}
         # Keep the large GGUF out of CLR managed resources. Append a 24-byte footer
         # ("YCGUF01\0" + offset + size) so Authenticode signing at EOF cannot shift reads.
         [long]$offset=(Get-Item -LiteralPath $stage).Length

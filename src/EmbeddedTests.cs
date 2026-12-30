@@ -10,7 +10,7 @@ internal static class EmbeddedTests {
         string root=Path.Combine(Environment.CurrentDirectory,"new-"+Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(root);string file=Path.Combine(root,"models.json"),prefs=Path.Combine(root,"settings.json");
         var initial=ModelSettings.LoadOrCreate(file,prefs);
-        if(initial.Active!=ModelProfile.Light.Id||ModelSettings.Read(file).Active!=initial.Active)throw new Exception("first launch selection");
+        if(initial.Active!=ModelProfile.Fast.Id||ModelSettings.Read(file).Active!=initial.Active)throw new Exception("first launch selection");
         initial.Active=ModelProfile.Builtin.Id;ModelSettings.Store(file,initial);
         if(ModelSettings.LoadOrCreate(file,prefs).Active!=ModelProfile.Builtin.Id)throw new Exception("upgrade changed FastFlowLM");
         File.WriteAllText(prefs,"{}");

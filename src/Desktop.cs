@@ -106,8 +106,10 @@ public partial class Desktop {
         SetupTray(p,testing);SetupTermPage();SetupSpeech(p.Speech);SetupVoiceArchive(p);SetupDesktopInput(p);SetupTranslationHubs(p);
         if(firstUse){
             Get<Border>("Welcome").Visibility=Visibility.Visible;
-            bool ready=EmbeddedFile.Q4.Find(engine.Embedded.Folder)!=null;
-            Label("WelcomeTip",ready?"混元轻量版已就绪。输入文字即可离线翻译，首次加载需要几秒。":"请先下载或导入混元轻量版，也可以连接已有的本地模型或云端 API。");
+            bool fastReady=EmbeddedFile.Haidass.Find(engine.Embedded.Folder)!=null;
+            bool q4Ready=EmbeddedFile.Q4.Find(engine.Embedded.Folder)!=null;
+            bool ready=fastReady||q4Ready;
+            Label("WelcomeTip",fastReady?"极速轻量模型（仅中英）已就绪。输入文字即可离线翻译，多语种可在模型管理下载混元。":q4Ready?"混元轻量版已就绪。输入文字即可离线翻译，首次加载需要几秒。":"请先下载或导入内置翻译模型，也可以连接已有的本地模型或云端 API。");
             Btn("WelcomeModel").Content=ready?"管理翻译模型":"下载或选择模型";
             On("WelcomeModel",()=>Page(6));On("WelcomeScreen",()=>Page(2));On("WelcomeWeb",()=>Page(3));
             On("DismissWelcome",()=>{Get<Border>("Welcome").Visibility=Visibility.Collapsed;if(!File.Exists(settings))SavePreference(pref=>{});});

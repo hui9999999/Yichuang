@@ -24,21 +24,21 @@ class Setup {
         string dest=test?Path.Combine(Environment.CurrentDirectory,"verify-"+Guid.NewGuid().ToString("N")):Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Programs","Yichuang");
         string stage=null;
         try{
-            var model=EmbeddedFile.Q4;
+            var model=EmbeddedFile.Haidass;
             string folder=test?Path.Combine(dest,"models"):EmbeddedFile.DefaultFolder;
             string target=Path.Combine(folder,model.Name);
             bool exists=File.Exists(target)&&model.Verify(target,CancellationToken.None);
             var install=new AppDialog(null,Offline?"安装译窗 · 完整离线版":"安装译窗 · 标准版",
                 "包含桌面应用、离线推理引擎、OCR、语音识别和浏览器扩展。更新不会改变已选的翻译服务。\n\n安装位置："+dest,"开始安装")
-                .Note(exists?"已校验已有模型，不会重复安装。":Offline?"已包含混元翻译轻量版（1.35 GB），安装时无需下载。":"自动测速，优先国内源。也可稍后在模型管理中导入或续传。");
-            var download=new CheckBox{IsChecked=true,Content="下载混元翻译轻量版  ·  1.35 GB",Margin=new Thickness(0,14,0,0),FontWeight=FontWeights.SemiBold};
+                .Note(exists?"已校验已有模型，不会重复安装。":Offline?"已包含极速轻量翻译模型（Haidass 2.0 143M · 153 MB，仅中英），安装时无需下载。多语种可稍后在模型管理下载混元。":"自动测速，优先国内镜像。也可稍后在模型管理中导入或下载多语种模型。");
+            var download=new CheckBox{IsChecked=true,Content="下载极速轻量翻译模型（仅中英）  ·  153 MB",Margin=new Thickness(0,14,0,0),FontWeight=FontWeights.SemiBold};
             int source=ModelDownload.Auto;
             if(!Offline&&!exists){
                 var body=(StackPanel)install.Host.FindName("Body");body.Children.Add(download);
                 var options=new WrapPanel{Margin=new Thickness(0,10,0,0)};body.Children.Add(options);
                 var hint=(TextBlock)install.Host.FindName("NoteText");
                 Action<int> choose=id=>{
-                    source=id;hint.Text=ModelDownload.Hint(id)+"。也可稍后在模型管理中导入或续传。";
+                    source=id;hint.Text=ModelDownload.Hint(id)+"。也可稍后在模型管理中导入或下载多语种模型。";
                     foreach(Button button in options.Children){
                         bool selected=(int)button.Tag==id;
                         button.SetResourceReference(Control.BackgroundProperty,selected?"Accent":"Paper");
@@ -47,6 +47,7 @@ class Setup {
                     }
                 };
                 for(int i=0;i<ModelDownload.Labels.Length;i++){
+                    if(i==ModelDownload.Magic)continue;
                     var button=new Button{Tag=i,Content=i==0?"自动选择":ModelDownload.Labels[i],Style=(Style)install.Host.Resources["Action"],
                         FontSize=13,Padding=new Thickness(9,4,9,4),Margin=new Thickness(0,2,6,2),MinHeight=32,ToolTip=ModelDownload.Hint(i)};
                     button.Click+=(o,e)=>choose((int)((Button)o).Tag);options.Children.Add(button);
@@ -129,10 +130,10 @@ class Setup {
         }
         foreach(var name in new[]{"Yichuang.Speech.exe","NAudio.Core.dll","NAudio.Wasapi.dll","sherpa-onnx.dll","sherpa-onnx-c-api.dll","onnxruntime.dll","model.int8.onnx","tokens.txt","silero_vad.onnx","rnnoise.dll","RNNoise-LICENSE.txt"}){
             var file=new FileInfo(Path.Combine(root,"voice",name));
-            if(!file.Exists||file.Length==0||name=="model.int8.onnx"&&file.Length!=239233841)throw new InvalidDataException("内置语音组件不完整："+name);
+            if(!file.Exists||file.Length==0||name=="model.int8.onnx"&&file.Length!=81828675)throw new InvalidDataException("内置语音组件不完整："+name);
         }
-        foreach(var backend in new[]{"cpu","vulkan"})foreach(var name in new[]{"llama-server.exe","llama-server-impl.dll","llama.dll","ggml.dll","ggml-cpu-x64.dll"}){
-            if(!File.Exists(Path.Combine(root,"runtime",backend,name)))throw new InvalidDataException("缺少内置推理组件："+name);
+        foreach(var name in new[]{"llama-server.exe","llama-server-impl.dll","llama.dll","ggml.dll","ggml-cpu-x64.dll"}){
+            if(!File.Exists(Path.Combine(root,"runtime","cpu",name)))throw new InvalidDataException("缺少内置推理组件："+name);
         }
         if(!File.Exists(Path.Combine(root,"runtime","vulkan","ggml-vulkan.dll")))throw new InvalidDataException("缺少 GPU 运行库");
         if(!File.Exists(Path.Combine(root,"runtime","haidass","Yichuang.Haidass.exe")))throw new InvalidDataException("缺少内置极速翻译组件");
@@ -294,7 +295,7 @@ class Setup {
         Directory.CreateDirectory(folder);
         try{
             var drive=new DriveInfo(Path.GetPathRoot(Path.GetFullPath(folder)));
-            if(drive.IsReady&&drive.AvailableFreeSpace<model.Size+64L*1024*1024)throw new IOException("目标磁盘可用空间不足，需要至少 1.5 GB。");
+            if(drive.IsReady&&drive.AvailableFreeSpace<model.Size+64L*1024*1024)throw new IOException("目标磁盘可用空间不足，需要至少 300 MB。");
         }catch(ArgumentException){}catch(IOException){throw;}catch(Exception){}
         string target=Path.Combine(folder,model.Name),temp=target+"."+Guid.NewGuid().ToString("N")+".tmp";
         try{
@@ -322,7 +323,7 @@ class Setup {
         }finally{if(File.Exists(temp))try{File.Delete(temp);}catch(Exception){}}
     }
     static string PrepareModel(string folder,EmbeddedFile model,int source){
-        var dlg=new AppDialog(null,"正在准备混元翻译",Offline?"正在解包并校验本地模型…":"正在准备下载…","完成");
+        var dlg=new AppDialog(null,"正在准备翻译模型",Offline?"正在解包并校验本地模型…":"正在准备下载…","完成");
         var label=(TextBlock)dlg.Host.FindName("Message");dlg.Accept.Visibility=Visibility.Collapsed;dlg.Cancel.Content="稍后安装";
         var bar=new ProgressBar{Height=5,Margin=new Thickness(0,16,0,0),IsIndeterminate=true};((StackPanel)dlg.Host.FindName("Body")).Children.Add(bar);
         bool finished=false;string outcome="模型准备已取消，可在「模型管理」继续。";
@@ -334,7 +335,7 @@ class Setup {
                 try{
                     if(Offline)await Task.Run(()=>ExtractModel(folder,model,stop.Token));
                     else await Task.Run(()=>model.Install(folder,null,progress,stop.Token,source,percent));
-                    outcome="混元翻译轻量版已就绪，无需配置接口即可离线翻译。";
+                    outcome="极速轻量翻译模型（仅中英）已就绪，无需配置接口即可离线翻译。";
                 }catch(OperationCanceledException){}catch(Exception ex){outcome="未能安装翻译模型："+ex.Message+"\n可在「模型管理」中重试。";}
                 finally{finished=true;dlg.Host.Close();}
             };
